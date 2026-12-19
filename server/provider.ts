@@ -1,4 +1,10 @@
 import {
+  efforts,
+  cacheChoices,
+  modes,
+  extras,
+} from "../shared/claude-settings";
+import {
   negotiateProviderCapabilities,
   type ProviderRegistration,
   type ProviderEvent,
@@ -18,31 +24,19 @@ import {
 } from "../shared/api";
 import { turn, type Frame } from "./engine";
 import { load, save, message, Safe, route } from "./state";
-const efforts = ["default", "low", "medium", "high", "xhigh", "max"].map(
-  (id) => ({
-    id,
-    label: id === "default" ? "Default" : id[0].toUpperCase() + id.slice(1),
-  }),
-);
 const anthropicModels = claudeModels.map((m) => ({
   id: m.id,
   label: m.label,
   contextWindowMaxTokens: 1000000,
   metadata: { vendor: "anthropic" },
-  thinkingOptions: efforts,
-  defaultThinkingOptionId: "default",
+  thinkingOptions: [],
 }));
 const models = [
-    ...anthropicModels,
-    ...vendors
-      .filter((id) => id !== "anthropic")
-      .map((id) => ({ id, label: names[id], metadata: { vendor: id } })),
-  ],
-  modes = [
-    { id: "chat", label: "Chat + delegation" },
-    { id: "read", label: "Inspect files" },
-    { id: "build", label: "Edit and run with approval" },
-  ];
+  ...anthropicModels,
+  ...vendors
+    .filter((id) => id !== "anthropic")
+    .map((id) => ({ id, label: names[id], metadata: { vendor: id } })),
+];
 type RecordData = {
   items: ProviderTimelineItem[];
   frames: Partial<Record<Vendor, Frame[]>>;
@@ -57,11 +51,11 @@ type Session = {
   waits: Map<string, (ok: boolean) => void>;
 };
 const isClaude = (m?: string) => !!m && claudeModels.some((x) => x.id === m);
+// Older sessions may have only Paseo's thinkingOption. The explicit
+// composer selection wins, including an intentional reset to Default.
 function effortOf(a: Session) {
-  const o = a.cfg.thinkingOption ?? a.cfg.providerOptions?.effort;
-  return typeof o === "string" && efforts.some((e) => e.id === o)
-    ? o
-    : "default";
+  const value = a.cfg.providerOptions?.effort ?? a.cfg.thinkingOption;
+  return efforts.find((e) => e.value === value)?.value ?? "default";
 }
 function config(a: Session): ProviderConfigState {
   const opts = a.cfg.providerOptions ?? {};
@@ -70,10 +64,9 @@ function config(a: Session): ProviderConfigState {
     modes,
     model: a.cfg.model ?? "claude-sonnet-5-5",
     mode: a.cfg.mode ?? "chat",
-    thinkingOptions: efforts,
-    thinkingOption: effortOf(a),
+    thinkingOptions: [],
     providerOptions: {
-      cache: typeof opts.cache === "string" ? opts.cache : "5m",
+      cache: cacheChoices.find((c) => c.value === opts.cache)?.value ?? "5m",
       effort: effortOf(a),
       web: opts.web === true,
       filesApi: opts.filesApi === true,
@@ -85,47 +78,38 @@ function config(a: Session): ProviderConfigState {
       : [
           {
             type: "select",
-            key: "cache",
-            label: "Claude cache",
-            icon: "Clock",
-            defaultValue: "5m",
-            choices: ["off", "5m", "1h"].map((value) => ({
-              value,
-              label: value,
-            })),
-          },
-          {
-            type: "select",
             key: "effort",
             label: "Claude effort",
             icon: "Brain",
             defaultValue: "default",
-            choices: efforts.map((e) => ({ value: e.id, label: e.label })),
+            description:
+              "How much reasoning Claude uses. Higher levels can cost more.",
+            choices: efforts,
+          },
+          {
+            type: "select",
+            key: "cache",
+            label: "Reuse repeated input",
+            icon: "Clock",
+            defaultValue: "5m",
+            description:
+              "Cache repeated input to reduce the cost of follow-up messages.",
+            choices: cacheChoices,
           },
           {
             type: "toggle",
             key: "filesApi",
-            label: "Upload PDFs to Anthropic Files (1h expiry)",
-            icon: "Clock",
+            icon: "FileText",
+            ...extras.filesApi,
           },
-          {
-            type: "toggle",
-            key: "advisor",
-            label: "Opus 5.5 advisor (paid beta)",
-            icon: "Brain",
-          },
+          { type: "toggle", key: "advisor", icon: "Brain", ...extras.advisor },
           {
             type: "toggle",
             key: "autoCompact",
-            label: "Claude auto-compaction (beta)",
             icon: "Archive",
+            ...extras.autoCompact,
           },
-          {
-            type: "toggle",
-            key: "web",
-            label: "Claude web search and fetch (paid)",
-            icon: "Globe",
-          },
+          { type: "toggle", key: "web", icon: "Globe", ...extras.web },
         ],
   };
 }
@@ -580,7 +564,10 @@ export function provider(): ProviderRegistration {
             return;
           }
           if (i.type === "session.configure") {
-            if (a.abort) {
+            if (
+              a.abort &&
+              (i.changes.model !== undefined || i.changes.mode !== undefined)
+            ) {
               emit({
                 type: "request.failed",
                 requestId: i.requestId,
@@ -591,14 +578,21 @@ export function provider(): ProviderRegistration {
             const patch = i.changes;
             if (patch.model && !isClaude(patch.model))
               vendor.parse(patch.model);
+            const effort =
+              patch.providerOptions?.effort !== undefined
+                ? patch.providerOptions.effort
+                : patch.thinkingOption;
+            if (effort != null && !efforts.some((x) => x.value === effort)) {
+              emit({
+                type: "request.failed",
+                requestId: i.requestId,
+                error: { message: "Choose a listed Claude effort level." },
+              });
+              return;
+            }
             a.cfg = {
               ...a.cfg,
-              thinkingOption:
-                patch.thinkingOption !== undefined
-                  ? (patch.thinkingOption ?? "default")
-                  : patch.providerOptions?.effort !== undefined
-                    ? String(patch.providerOptions.effort ?? "default")
-                    : a.cfg.thinkingOption,
+              thinkingOption: undefined,
               model:
                 patch.model === null ? undefined : (patch.model ?? a.cfg.model),
               mode:
@@ -606,6 +600,8 @@ export function provider(): ProviderRegistration {
               providerOptions: {
                 ...a.cfg.providerOptions,
                 ...patch.providerOptions,
+                effort:
+                  effort === undefined ? effortOf(a) : (effort ?? "default"),
               },
             };
             emit({ type: "session.config", sessionId, config: config(a) });

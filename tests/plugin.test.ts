@@ -403,14 +403,45 @@ test("direct provider emits valid Paseo events and replays without billing", asy
     sessionId: "one",
     requestId: "one",
     history: "skip",
-    config,
+    config: {
+      ...config,
+      thinkingOption: "default",
+      providerOptions: { effort: "medium" },
+    },
   });
-  await con.send({
-    type: "session.configure",
-    requestId: "effort",
-    sessionId: "one",
-    changes: { thinkingOption: "high" },
-  });
+  const latest = () =>
+    events.findLast((e) => e.type === "session.config").config;
+  assert.deepEqual(latest().thinkingOptions, []);
+  assert.equal(latest().providerOptions.effort, "medium");
+  assert.equal(
+    latest().controls.filter((x: any) => x.key === "effort").length,
+    1,
+  );
+  for (const control of latest().controls) {
+    assert.ok(control.description);
+    if (control.type === "select")
+      assert.ok(control.choices.every((c: any) => c.description));
+  }
+  const change = async (changes: any) =>
+    con.send({
+      type: "session.configure",
+      sessionId: "one",
+      requestId: "setting",
+      changes,
+    });
+  await change({ thinkingOption: "low" });
+  assert.equal(latest().providerOptions.effort, "low");
+  await change({ providerOptions: { effort: null } });
+  assert.equal(latest().providerOptions.effort, "default");
+  for (const effort of ["low", "medium", "xhigh", "max", "default", "high"]) {
+    await change({ thinkingOption: "default", providerOptions: { effort } });
+    assert.equal(latest().providerOptions.effort, effort);
+  }
+  await change({ providerOptions: { cache: "1h" } });
+  assert.equal(latest().providerOptions.effort, "high");
+  await change({ providerOptions: { effort: "typo" } });
+  assert.equal(events.at(-1).type, "request.failed");
+  assert.equal(latest().providerOptions.effort, "high");
   await con.send({
     type: "session.prompt",
     sessionId: "one",

@@ -54,6 +54,12 @@ paseo provider diagnostic constellation
 | MCP | Direct agents in edit mode | Configured HTTP servers over HTTPS or local loopback. Explicit list and call with approval. No executable transport or interactive OAuth flow. |
 | Structured output | Claude and OpenAI | Provider protocol output schemas, subject to vendor schema constraints. |
 
+## Claude settings on mobile
+
+In Agent settings, choose Claude effort. Default uses the model’s normal setting. Low suits quick questions, Medium suits everyday work, and High suits debugging. Extra high and Max can spend more time and tokens on difficult tasks. Changes apply to the next message. Reuse repeated input controls prompt caching. Five minutes suits an active chat. An hour can help with longer breaks, but has a higher initial write cost.
+
+Open Constellation → Claude settings explained for the full guide, including optional features and what each mode permits. The same guide appears in Provider keys and in the chat panel opened with `/constellation`.
+
 ## Claude tools and documents
 
 In Edit and run mode Claude can use its native text editor to view line ranges, create files, replace one match or insert after a line. Use line zero to prepend. Each native editor operation asks for approval. On macOS and Linux each approved Bash command starts a fresh process in the workspace. Changes to the current directory and shell variables do not carry over. Windows uses the terminal tool.

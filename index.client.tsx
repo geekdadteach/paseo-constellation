@@ -1,3 +1,4 @@
+import { efforts, cacheChoices, modes, extras } from "./shared/claude-settings";
 import { useEffect, useState, useRef } from "react";
 import { View, ScrollView, Text, Pressable, TextInput } from "react-native";
 import {
@@ -25,6 +26,75 @@ type Props = {
   chat?: string;
   workspace?: string;
 };
+function ClaudeGuide({ theme }: { theme: Props["theme"] }) {
+  const [open, setOpen] = useState(false);
+  const c = theme.colors;
+  const groups = [
+    { title: "Effort", items: efforts },
+    { title: "Reuse repeated input", items: cacheChoices },
+    { title: "Optional tools", items: Object.values(extras) },
+    { title: "Mode and permissions", items: modes },
+  ];
+  return (
+    <View style={{ backgroundColor: c.surface1, borderRadius: 12 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={{
+          padding: 15,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+        }}
+      >
+        <Text
+          style={{
+            flex: 1,
+            color: c.foreground,
+            fontWeight: "600",
+            fontSize: 16,
+          }}
+        >
+          Claude settings explained
+        </Text>
+        <Text style={{ color: c.foreground }}>{open ? "Hide" : "Show"}</Text>
+      </Pressable>
+      {open && (
+        <View style={{ padding: 15, paddingTop: 0, gap: 12 }}>
+          <Text style={{ color: c.foreground, lineHeight: 21 }}>
+            Start with Medium effort, 5 minutes of caching and Chat +
+            delegation. Leave optional tools off until you need them. Change
+            effort in Agent settings before your next message.
+          </Text>
+          {groups.map((group) => (
+            <View key={group.title} style={{ gap: 9 }}>
+              <Text
+                style={{ color: c.foreground, fontSize: 17, fontWeight: "700" }}
+              >
+                {group.title}
+              </Text>
+              {group.items.map((item) => (
+                <Text
+                  key={item.label}
+                  style={{ color: c.foreground, lineHeight: 21 }}
+                >
+                  <Text style={{ fontWeight: "600" }}>{item.label}. </Text>
+                  {item.description}
+                </Text>
+              ))}
+            </View>
+          ))}
+          <Text style={{ color: c.foreground, lineHeight: 21 }}>
+            A daily USD stop blocks web access, the advisor and automatic
+            summaries. Cache writes cost extra, but reusing cached input can
+            reduce costs.
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
 function Panel({ theme, chat, workspace }: Props) {
   const [level, set] = useState(chat ? "Chat" : "Host");
   const c = theme.colors;
@@ -61,6 +131,7 @@ function Panel({ theme, chat, workspace }: Props) {
             </Pressable>
           ))}
         </View>
+        <ClaudeGuide theme={theme} />
         <Body
           key={level + (chat ?? "") + (workspace ?? "")}
           theme={theme}
@@ -613,6 +684,7 @@ export default function contribute(client: PluginClientContext) {
     icon: "KeyRound",
     Component: ({ theme }) => (
       <ScrollView contentContainerStyle={{ padding: 12, gap: 14 }}>
+        <ClaudeGuide theme={theme} />
         <Body scope={{}} theme={theme} />
       </ScrollView>
     ),
