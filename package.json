@@ -1,0 +1,44 @@
+{
+  "name": "paseo-constellation",
+  "private": true,
+  "version": "0.1.0",
+  "files": [
+    "paseo-plugin.json",
+    "OVERVIEW.md",
+    "OVERVIEW.*.md",
+    "index.client.ts",
+    "index.client.tsx",
+    "index.server.ts",
+    "index.server.tsx",
+    "client/",
+    "server/",
+    "shared/",
+    "icon.svg",
+    "assets/",
+    "THIRD-PARTY.txt"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild node_modules/@anthropic-ai/sdk/index.mjs --bundle --platform=node --target=node22 --format=esm --outfile=server/anthropic.js",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@getpaseo/plugin": "0.21.6",
+    "@tanstack/react-query": "^5.90.11",
+    "@types/node": "^20.9.0",
+    "@types/react": "~19.2.0",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "zod": "^4.4.3"
+  },
+  "description": "Use direct model APIs in Paseo with scoped keys, media tools and usage tracking.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/geekdadteach/paseo-constellation.git"
+  }
+}

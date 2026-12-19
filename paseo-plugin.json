@@ -1,0 +1,9 @@
+{
+  "id": "paseo-constellation",
+  "name": "Constellation",
+  "description": "Use direct model APIs in Paseo with scoped keys, media tools and usage tracking.",
+  "requirements": {
+    "paseo": ">=0.21.6"
+  },
+  "media": ["assets/desktop.png", "assets/claude.png"]
+}
