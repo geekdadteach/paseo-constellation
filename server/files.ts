@@ -123,6 +123,14 @@ export function search(cwd: string, pattern: string, dir = ".", glob = "") {
   else throw new Safe("Search path must be a directory.");
   return hits.length ? hits.join("\n") : "No matches.";
 }
+export function create(cwd: string, file: string, bytes: Buffer) {
+  if (!bytes.length || bytes.length > 25000000)
+    throw new Safe("Invalid media size.");
+  const p = local(cwd, file);
+  fs.mkdirSync(path.dirname(p), { recursive: true, mode: 0o755 });
+  fs.writeFileSync(p, bytes, { flag: "wx", mode: 0o644 });
+  return file;
+}
 export function edit(cwd: string, file: string, before: string, after: string) {
   const p = local(cwd, file);
   if (!before) {

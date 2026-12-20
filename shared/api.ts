@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineRpc } from "@getpaseo/plugin";
 export const vendors = [
   "anthropic",
+  "aws",
   "openai",
   "xai",
   "gemini",
@@ -9,8 +10,10 @@ export const vendors = [
 ] as const;
 export const vendor = z.enum(vendors);
 export type Vendor = z.infer<typeof vendor>;
+export const claudeVendor = (v: string) => v === "anthropic" || v === "aws";
 export const names = {
-  anthropic: "Claude",
+  anthropic: "Anthropic API",
+  aws: "Claude on AWS",
   openai: "OpenAI",
   xai: "Grok",
   gemini: "Gemini",
@@ -18,6 +21,7 @@ export const names = {
 };
 export const defaults: Record<Vendor, string> = {
   anthropic: "claude-sonnet-5-5",
+  aws: "claude-sonnet-5-5",
   openai: "gpt-5.4",
   xai: "grok-4.3",
   gemini: "gemini-2.5-flash",
@@ -38,6 +42,7 @@ export const settings = z.object({
   price: z.number().nonnegative().optional(),
   out: z.number().nonnegative().optional(),
   read: z.number().nonnegative().optional(),
+  shareAws: z.boolean().optional(),
   disabled: z.boolean().optional(),
 });
 export type Settings = z.infer<typeof settings>;

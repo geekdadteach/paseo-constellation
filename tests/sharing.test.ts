@@ -139,7 +139,43 @@ test("TLS approval, scoped relay, hub accounting, limits, lock and revocation", 
   assert.equal(s.snapshot({}).usage[0].hit, 5000);
   assert.match(s.snapshot({}).usage[0].device!, /test/);
   assert.equal((await call(api, body)).status, 429);
+  const home = process.env.HOME;
+  process.env.HOME = tmp;
+  t.after(() => {
+    process.env.HOME = home;
+  });
+  fs.mkdirSync(path.join(tmp, ".claude"));
+  fs.writeFileSync(
+    path.join(tmp, ".claude/bedrock.env"),
+    "ANTHROPIC_AWS_WORKSPACE_ID=wrkspc_dummy\nAWS_REGION=us-west-2\nANTHROPIC_AWS_API_KEY=aws-dummy-token",
+    { mode: 0o600 },
+  );
+  const aws = "/api/aws/messages";
+  assert.equal((await call(aws, body)).status, 404);
+  s.configure({}, "aws", { shareAws: true });
+  assert.match((await call("/check")).text, /"aws"/);
+  assert.equal((await call("/api/aws/files")).status, 400);
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(
+      String(url),
+      "https://aws-external-anthropic.us-west-2.api.aws/v1/messages",
+    );
+    const headers = new Headers(init.headers);
+    assert.equal(headers.get("authorization"), "Bearer aws-dummy-token");
+    assert.equal(headers.get("anthropic-workspace-id"), "wrkspc_dummy");
+    assert.deepEqual(JSON.parse(String(init.body)), body);
+    return stream();
+  });
+  const awsResult = await call(aws, body);
+  assert.equal(awsResult.status, 200);
+  assert.doesNotMatch(awsResult.text, /aws-dummy-token|wrkspc_dummy/);
+  assert.equal(s.snapshot({}).usage[0].vendor, "aws");
+  assert.equal(s.snapshot({}).usage[0].hit, 5000);
+  s.configure({}, "aws", { shareAws: false });
+  assert.equal((await call(aws, body)).status, 404);
+  s.configure({}, "aws", { shareAws: true });
   s.lock();
+  assert.equal((await call(aws, body)).status, 423);
   assert.equal((await call(api, body)).status, 423);
   await h.change("revoke", l.code(id.cert, peer.id));
   assert.equal((await call("/check")).status, 403);

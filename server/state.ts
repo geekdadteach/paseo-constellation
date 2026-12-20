@@ -25,6 +25,8 @@ import {
   images,
   claudeModels,
 } from "../shared/api";
+import { hasAwsFile } from "./aws";
+import { claudeVendor } from "../shared/api";
 import { network } from "./links";
 export const sharedKey = "constellation:relay-only";
 export class Safe extends Error {}
@@ -170,6 +172,8 @@ export function configure(
   key?: string,
   temporary = false,
 ) {
+  if (v === "aws" && key)
+    throw new Safe("AWS credentials are read only from the host file.");
   if (key && !master && !temporary)
     throw new Safe("Create or unlock the vault before saving a key.");
   if (vault && !master) throw new Safe("Unlock the vault first.");
@@ -218,16 +222,15 @@ export function route(s: Scope, v: Vendor, pick?: string) {
         ),
       );
   }
-  if (v === "anthropic" && pick && pick !== config.model) {
+  if (claudeVendor(v) && pick && pick !== config.model) {
     config.model = pick;
     delete config.read;
     delete config.price;
     delete config.out;
   }
-  const known =
-    v === "anthropic"
-      ? claudeModels.find((m) => m.id === config.model)
-      : undefined;
+  const known = claudeVendor(v)
+    ? claudeModels.find((m) => m.id === config.model)
+    : undefined;
   if (known) {
     config.price ??= known.price;
     config.out ??= known.out;
@@ -236,7 +239,19 @@ export function route(s: Scope, v: Vendor, pick?: string) {
   if (list.some((k) => db.rules[k]?.disabled)) config.disabled = true;
   const k = list.find((k) => keys[k]);
   const shared = !k && network().link?.active;
-  const secret = k ? keys[k] : shared ? sharedKey : process.env[env[v]];
+  const file = v === "aws" && !shared && hasAwsFile();
+  const secret =
+    v === "aws"
+      ? shared
+        ? sharedKey
+        : file
+          ? "aws-file"
+          : undefined
+      : k
+        ? keys[k]
+        : shared
+          ? sharedKey
+          : process.env[env[v]];
   const locked = vault && !master;
   return {
     config,
@@ -245,13 +260,17 @@ export function route(s: Scope, v: Vendor, pick?: string) {
       ? "locked"
       : config.disabled
         ? "disabled"
-        : k
-          ? k.split(":")[0]
-          : shared
-            ? "shared"
-            : secret
-              ? "environment"
-              : "missing",
+        : file
+          ? db.rules["host:aws"]?.shareAws
+            ? "host"
+            : "local file"
+          : k
+            ? k.split(":")[0]
+            : shared
+              ? "shared"
+              : secret
+                ? "environment"
+                : "missing",
   };
 }
 function match(s: Scope, r: Scope) {

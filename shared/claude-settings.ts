@@ -76,7 +76,7 @@ export const extras = {
   advisor: {
     label: "Ask Opus for a second opinion (paid)",
     description:
-      "Claude can consult Opus 5.5 once per request. Advisor tokens cost extra. Unavailable with Fable.",
+      "Claude can consult Opus 5.5 once per request. Advisor tokens cost extra. Unavailable with Fable and Mythos.",
   },
   autoCompact: {
     label: "Summarize long chats automatically",
@@ -86,6 +86,6 @@ export const extras = {
   web: {
     label: "Search and read the web (paid)",
     description:
-      "Claude can look up current information and open pages. Searches cost extra and page content uses tokens.",
+      "One switch for web search and page fetch. Searches cost extra. Fetched pages go to the selected provider and use tokens. AWS coverage can differ from direct Anthropic.",
   },
 };

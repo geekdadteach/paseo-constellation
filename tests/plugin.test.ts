@@ -154,7 +154,7 @@ test("approvals fail closed on cancellation and cannot cross chats", async () =>
   assert.equal(await w, false);
   assert.equal(snapshot(scope).pending.length, 0);
 });
-import {stream} from "./stream";
+import { stream } from "./stream";
 const ctx = {
   s: scope,
   cwd: tmp,
@@ -382,6 +382,19 @@ test("direct provider emits valid Paseo events and replays without billing", asy
       requestId: "setting",
       changes,
     });
+  const choices = latest().models;
+  assert.match(
+    choices.find((m: any) => m.id === "claude-sonnet-5-5").label,
+    /Anthropic API/,
+  );
+  assert.match(
+    choices.find((m: any) => m.id === "aws:claude-sonnet-5-5").label,
+    /AWS/,
+  );
+  await change({ model: "aws:claude-sonnet-5-5" });
+  assert.equal(latest().model, "aws:claude-sonnet-5-5");
+  assert.ok(!latest().controls.some((c: any) => c.key === "filesApi"));
+  await change({ model: "claude-sonnet-5-5" });
   await change({ thinkingOption: "low" });
   assert.equal(latest().providerOptions.effort, "low");
   await change({ providerOptions: { effort: null } });
@@ -745,4 +758,235 @@ test("Files API reuses only local uploads, cleans up and preserves history", asy
     ]),
     /guide.pdf · p. 2–4/,
   );
+});
+
+test("AWS streams with file credentials only, rotates and never persists them", async (t) => {
+  const { turn } = await engine;
+  const s = await state;
+  const old = process.env.HOME;
+  process.env.HOME = tmp;
+  t.after(() => {
+    process.env.HOME = old;
+    delete process.env.ANTHROPIC_AWS_BASE_URL;
+    delete process.env.ANTHROPIC_AWS_API_KEY;
+  });
+  process.env.ANTHROPIC_AWS_BASE_URL = "https://override.invalid";
+  process.env.ANTHROPIC_AWS_API_KEY = "ignored";
+  const file = path.join(tmp, ".claude/bedrock.env");
+  fs.mkdirSync(path.dirname(file));
+  const write = (k: string) =>
+    fs.writeFileSync(
+      file,
+      `export ANTHROPIC_AWS_WORKSPACE_ID='wrkspc_mock'
+AWS_REGION=us-east-1
+ANTHROPIC_AWS_API_KEY="${k}"
+CLAUDE_CODE_USE_ANTHROPIC_AWS=0`,
+      { mode: 0o600 },
+    );
+  const calls: any[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    calls.push({
+      url: String(url),
+      headers: new Headers(init.headers),
+      body: init.body && JSON.parse(String(init.body)),
+    });
+    if (!init.body) return Response.json({ data: [] });
+    return stream();
+  });
+  const settings = { ...ctx, model: "aws" as const, pick: "claude-opus-5-5" };
+  assert.throws(() => s.configure({}, "aws", {}, "dummy", true));
+  assert.equal(s.route({}, "aws").secret, undefined);
+  write("dummy-A");
+  s.unlock("test only phrase");
+  assert.equal((await turn(settings, [], "hello")).response, "hello");
+  assert.equal(
+    calls[0].url,
+    "https://aws-external-anthropic.us-east-1.api.aws/v1/messages",
+  );
+  assert.equal(calls[0].headers.get("authorization"), "Bearer dummy-A");
+  assert.equal(calls[0].headers.get("anthropic-workspace-id"), "wrkspc_mock");
+  assert.equal(calls[0].body.model, "claude-opus-5-5");
+  assert.equal(s.snapshot({}).usage[0].vendor, "aws");
+  write("dummy-B");
+  await (await services).test({}, "aws");
+  assert.equal(calls[1].headers.get("authorization"), "Bearer dummy-B");
+  assert.equal(
+    calls[1].url,
+    "https://aws-external-anthropic.us-east-1.api.aws/v1/models",
+  );
+  write("");
+  await assert.rejects((await services).test({}, "aws"), /workspace ID/);
+  fs.chmodSync(file, 0o644);
+  assert.equal(s.route({}, "aws").secret, undefined);
+  assert.equal(calls.length, 2);
+  assert.doesNotMatch(JSON.stringify(s.snapshot({})), /dummy-[AB]|wrkspc_mock/);
+  assert.doesNotMatch(
+    fs.readFileSync(path.join(s.root, "state.json"), "utf8"),
+    /dummy-[AB]|wrkspc_mock/,
+  );
+});
+test("advanced Claude options reach the API and require token-count approval", async () => {
+  const { turn } = await engine;
+  const sent: any[] = [];
+  globalThis.fetch = (async (url: any, o: any) => {
+    sent.push({
+      url: String(url),
+      body: JSON.parse(o.body),
+      beta: new Headers(o.headers).get("anthropic-beta"),
+    });
+    if (String(url).includes("count_tokens"))
+      return Response.json({ input_tokens: 2048 });
+    return stream();
+  }) as any;
+  await turn(
+    {
+      ...ctx,
+      pick: "claude-opus-5-5",
+      autoCompact: true,
+      approve: async () => true,
+      advanced: {
+        fast: true,
+        codeExecution: true,
+        skills: "pptx",
+        contextPolicy: "both",
+        compactAt: "100000",
+        countTokens: true,
+        browser: true,
+        computer: true,
+      },
+    },
+    [],
+    "hi",
+  );
+  assert.match(sent[0].url, /count_tokens/);
+  assert.equal(sent[0].body.speed, "fast");
+  assert.match(sent[0].beta ?? "", /fast-mode/);
+  assert.equal(sent[1].body.speed, "fast");
+  assert.ok(
+    sent[1].body.tools.some((t: any) => t.type === "code_execution_20260521"),
+  );
+  assert.equal(sent[1].body.container.skills[0].skill_id, "pptx");
+  assert.equal(
+    sent[1].body.context_management.edits.find(
+      (e: any) => e.type === "compact_20260112",
+    ).trigger.value,
+    100000,
+  );
+  assert.ok(
+    sent[1].body.context_management.edits.some(
+      (e: any) => e.type === "clear_tool_uses_20250919",
+    ),
+  );
+  assert.ok(
+    sent[1].body.tools.some((t: any) => t.type === "browser_toolset_20260801"),
+  );
+  assert.ok(
+    sent[1].body.tools.some((t: any) => t.type === "computer_toolset_20260801"),
+  );
+  await assert.rejects(
+    () =>
+      turn(
+        {
+          ...ctx,
+          advanced: { countTokens: true },
+          approve: async () => false,
+        },
+        [],
+        "no",
+      ),
+    /Denied/,
+  );
+  assert.equal(
+    sent.filter(
+      (x) => x.url.includes("/messages") && !x.url.includes("count_tokens"),
+    ).length,
+    1,
+  );
+  await assert.rejects(
+    () =>
+      turn(
+        {
+          ...ctx,
+          pick: "claude-haiku-5-5",
+          advanced: { fast: true },
+        },
+        [],
+        "hi",
+      ),
+    /Fast mode/,
+  );
+});
+test("browser and desktop actions stay off until approved", async () => {
+  const { turn } = await engine;
+  let approvals = 0;
+  let n = 0;
+  globalThis.fetch = (async () => {
+    n++;
+    return n === 1
+      ? stream(
+          {},
+          {
+            name: "navigate",
+            toolset_name: "browser",
+            input: { url: "https://example.test" },
+          },
+        )
+      : stream();
+  }) as any;
+  const result = await turn(
+    {
+      ...ctx,
+      advanced: { browser: true },
+      approve: async () => {
+        approvals++;
+        return false;
+      },
+    },
+    [],
+    "open",
+  );
+  assert.equal(approvals, 1);
+  assert.match(result.response, /Denied|hello/);
+});
+test("hosted code files download into the workspace", async () => {
+  const { turn } = await engine;
+  const calls: string[] = [];
+  globalThis.fetch = (async (url: any, o: any) => {
+    const u = String(url);
+    calls.push((o.method ?? "GET") + " " + u);
+    if (u.includes("/files/file_abc/content"))
+      return new Response("hello-file", { status: 200 });
+    if (u.includes("/files/file_abc") && o.method === "DELETE")
+      return Response.json({ id: "file_abc", type: "file_deleted" });
+    if (u.includes("/files/file_abc"))
+      return Response.json({
+        id: "file_abc",
+        filename: "report.pptx",
+        downloadable: true,
+      });
+    return stream({ container: { id: "container_test" } }, undefined, [
+      {
+        type: "code_execution_tool_result",
+        tool_use_id: "x",
+        content: {
+          type: "code_execution_result",
+          stdout: "",
+          stderr: "",
+          return_code: 0,
+          content: [{ type: "code_execution_output", file_id: "file_abc" }],
+        },
+      },
+    ]);
+  }) as any;
+  const result = await turn(
+    { ...ctx, advanced: { codeExecution: true } },
+    [],
+    "make a deck",
+  );
+  assert.match(result.response, /constellation\/report.pptx/);
+  assert.equal(
+    fs.readFileSync(path.join(tmp, "constellation/report.pptx"), "utf8"),
+    "hello-file",
+  );
+  assert.ok(calls.some((c) => c.startsWith("DELETE ") && c.includes("file_abc")));
 });

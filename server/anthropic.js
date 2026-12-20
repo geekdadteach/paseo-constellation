@@ -677,11 +677,11 @@ function getDefaultFetch() {
   throw new Error("`fetch` is not defined as a global; Either pass `fetch` to the client, `new Anthropic({ fetch })` or polyfill the global, `globalThis.fetch = fetch`");
 }
 function makeReadableStream(...args2) {
-  const ReadableStream2 = globalThis.ReadableStream;
-  if (typeof ReadableStream2 === "undefined") {
+  const ReadableStream = globalThis.ReadableStream;
+  if (typeof ReadableStream === "undefined") {
     throw new Error("`ReadableStream` is not defined as a global; You will need to polyfill it, `globalThis.ReadableStream = ReadableStream`");
   }
-  return new ReadableStream2(...args2);
+  return new ReadableStream(...args2);
 }
 function ReadableStreamFrom(iterable) {
   let iter = Symbol.asyncIterator in iterable ? iterable[Symbol.asyncIterator]() : iterable[Symbol.iterator]();
@@ -812,11 +812,9 @@ var init_shims = __esm({
 });
 
 // node_modules/@anthropic-ai/sdk/internal/request-options.mjs
-var BetaFallbackState, FallbackEncoder;
+var FallbackEncoder;
 var init_request_options = __esm({
   "node_modules/@anthropic-ai/sdk/internal/request-options.mjs"() {
-    BetaFallbackState = class {
-    };
     FallbackEncoder = ({ headers, body }) => {
       return {
         bodyHeaders: {
@@ -1744,8 +1742,8 @@ var init_propagation = __esm({
       *
       * @returns true if the propagator was successfully registered, else false
       */
-      setGlobalPropagator(propagator2) {
-        return registerGlobal(API_NAME3, propagator2, DiagAPI.instance());
+      setGlobalPropagator(propagator3) {
+        return registerGlobal(API_NAME3, propagator3, DiagAPI.instance());
       }
       /**
       * Inject context into a carrier to be propagated inter-process
@@ -1888,8 +1886,8 @@ function concatBytes(buffers) {
   return output;
 }
 function encodeUTF8(str) {
-  let encoder2;
-  return (encodeUTF8_ ?? (encoder2 = new globalThis.TextEncoder(), encodeUTF8_ = encoder2.encode.bind(encoder2)))(str);
+  let encoder;
+  return (encodeUTF8_ ?? (encoder = new globalThis.TextEncoder(), encodeUTF8_ = encoder.encode.bind(encoder)))(str);
 }
 function decodeUTF8(bytes) {
   let decoder;
@@ -4334,7 +4332,7 @@ var init_utils2 = __esm({
 function is_non_nullish_primitive(v) {
   return typeof v === "string" || typeof v === "number" || typeof v === "boolean" || typeof v === "symbol" || typeof v === "bigint";
 }
-function inner_stringify(object, prefix, generateArrayPrefix, commaRoundTrip, allowEmptyArrays, strictNullHandling, skipNulls, encodeDotInKeys, encoder2, filter, sort, allowDots, serializeDate, format, formatter, encodeValuesOnly, charset, sideChannel) {
+function inner_stringify(object, prefix, generateArrayPrefix, commaRoundTrip, allowEmptyArrays, strictNullHandling, skipNulls, encodeDotInKeys, encoder, filter, sort, allowDots, serializeDate, format, formatter, encodeValuesOnly, charset, sideChannel) {
   let obj = object;
   let tmp_sc = sideChannel;
   let step = 0;
@@ -4367,19 +4365,19 @@ function inner_stringify(object, prefix, generateArrayPrefix, commaRoundTrip, al
   }
   if (obj === null) {
     if (strictNullHandling) {
-      return encoder2 && !encodeValuesOnly ? (
+      return encoder && !encodeValuesOnly ? (
         // @ts-expect-error
-        encoder2(prefix, defaults.encoder, charset, "key", format)
+        encoder(prefix, defaults.encoder, charset, "key", format)
       ) : prefix;
     }
     obj = "";
   }
   if (is_non_nullish_primitive(obj) || is_buffer(obj)) {
-    if (encoder2) {
-      const key_value = encodeValuesOnly ? prefix : encoder2(prefix, defaults.encoder, charset, "key", format);
+    if (encoder) {
+      const key_value = encodeValuesOnly ? prefix : encoder(prefix, defaults.encoder, charset, "key", format);
       return [
         formatter?.(key_value) + "=" + // @ts-expect-error
-        formatter?.(encoder2(obj, defaults.encoder, charset, "value", format))
+        formatter?.(encoder(obj, defaults.encoder, charset, "value", format))
       ];
     }
     return [formatter?.(prefix) + "=" + formatter?.(String(obj))];
@@ -4390,8 +4388,8 @@ function inner_stringify(object, prefix, generateArrayPrefix, commaRoundTrip, al
   }
   let obj_keys;
   if (generateArrayPrefix === "comma" && isArray(obj)) {
-    if (encodeValuesOnly && encoder2) {
-      obj = maybe_map(obj, encoder2);
+    if (encodeValuesOnly && encoder) {
+      obj = maybe_map(obj, encoder);
     }
     obj_keys = [{ value: obj.length > 0 ? obj.join(",") || null : void 0 }];
   } else if (isArray(filter)) {
@@ -4429,7 +4427,7 @@ function inner_stringify(object, prefix, generateArrayPrefix, commaRoundTrip, al
       skipNulls,
       encodeDotInKeys,
       // @ts-ignore
-      generateArrayPrefix === "comma" && encodeValuesOnly && isArray(obj) ? null : encoder2,
+      generateArrayPrefix === "comma" && encodeValuesOnly && isArray(obj) ? null : encoder,
       filter,
       sort,
       allowDots,
@@ -6269,10 +6267,10 @@ var require_base64 = __commonJS({
     );
     exports.Coder = Coder;
     var stdCoder = new Coder();
-    function encode2(data) {
+    function encode3(data) {
       return stdCoder.encode(data);
     }
-    exports.encode = encode2;
+    exports.encode = encode3;
     function decode(s) {
       return stdCoder.decode(s);
     }
@@ -6656,27 +6654,27 @@ var require_sha256 = __commonJS({
       }
       exports2.hash = hash;
       exports2["default"] = hash;
-      function hmac(key, data) {
+      function hmac2(key, data) {
         var h = new HMAC(key).update(data);
         var digest = h.digest();
         h.clean();
         return digest;
       }
-      exports2.hmac = hmac;
-      function fillBuffer(buffer2, hmac2, info, counter) {
+      exports2.hmac = hmac2;
+      function fillBuffer(buffer2, hmac3, info, counter) {
         var num = counter[0];
         if (num === 0) {
           throw new Error("hkdf: cannot expand more");
         }
-        hmac2.reset();
+        hmac3.reset();
         if (num > 1) {
-          hmac2.update(buffer2);
+          hmac3.update(buffer2);
         }
         if (info) {
-          hmac2.update(info);
+          hmac3.update(info);
         }
-        hmac2.update(counter);
-        hmac2.finish(buffer2);
+        hmac3.update(counter);
+        hmac3.finish(buffer2);
         counter[0]++;
       }
       var hkdfSalt = new Uint8Array(exports2.digestLength);
@@ -6688,7 +6686,7 @@ var require_sha256 = __commonJS({
           length = 32;
         }
         var counter = new Uint8Array([1]);
-        var okm = hmac(salt, key);
+        var okm = hmac2(salt, key);
         var hmac_ = new HMAC(okm);
         var buffer2 = new Uint8Array(hmac_.digestLength);
         var bufpos = buffer2.length;
@@ -6757,7 +6755,7 @@ var require_timing_safe_equal = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.timingSafeEqual = timingSafeEqual;
-    function assert(expr, msg = "") {
+    function assert2(expr, msg = "") {
       if (!expr) {
         throw new Error(msg);
       }
@@ -6772,8 +6770,8 @@ var require_timing_safe_equal = __commonJS({
       if (!(b instanceof DataView)) {
         b = new DataView(ArrayBuffer.isView(b) ? b.buffer : b);
       }
-      assert(a instanceof DataView);
-      assert(b instanceof DataView);
+      assert2(a instanceof DataView);
+      assert2(b instanceof DataView);
       const length = a.byteLength;
       let out = 0;
       let i = -1;
@@ -6856,10 +6854,10 @@ var require_dist = __commonJS({
         }
         const timestamp = this.verifyTimestamp(msgTimestamp);
         const bytes = payloadBytes(payload);
-        const encoder2 = new globalThis.TextEncoder();
-        const expectedSignature = encoder2.encode(this.sign(msgId, timestamp, bytes));
+        const encoder = new globalThis.TextEncoder();
+        const expectedSignature = encoder.encode(this.sign(msgId, timestamp, bytes));
         const passedSignatures = msgSignature.split(" ");
-        if (!passedSignatures.some((versionedSignature) => (0, timing_safe_equal_1.timingSafeEqual)(encoder2.encode(versionedSignature), expectedSignature))) {
+        if (!passedSignatures.some((versionedSignature) => (0, timing_safe_equal_1.timingSafeEqual)(encoder.encode(versionedSignature), expectedSignature))) {
           throw new WebhookVerificationError("No matching signature found");
         }
         if (bytes.length === 0) {
@@ -6882,18 +6880,18 @@ var require_dist = __commonJS({
         return `v1,${expectedSignature}`;
       }
       endpointVerificationResponse(challenge) {
-        const encoder2 = new TextEncoder();
-        const verificationKey = sha2562.hmac(this.key, encoder2.encode("wev-v1"));
-        const signature = base64.encode(sha2562.hmac(verificationKey, encoder2.encode(challenge)));
+        const encoder = new TextEncoder();
+        const verificationKey = sha2562.hmac(this.key, encoder.encode("wev-v1"));
+        const signature = base64.encode(sha2562.hmac(verificationKey, encoder.encode(challenge)));
         return `v1,${signature}`;
       }
       verifyEndpointVerificationResponse(challenge, header) {
         if (!header) {
           throw new WebhookVerificationError("Missing challenge response");
         }
-        const encoder2 = new globalThis.TextEncoder();
-        const expectedSignature = encoder2.encode(this.endpointVerificationResponse(challenge));
-        if (!(0, timing_safe_equal_1.timingSafeEqual)(encoder2.encode(header), expectedSignature)) {
+        const encoder = new globalThis.TextEncoder();
+        const expectedSignature = encoder.encode(this.endpointVerificationResponse(challenge));
+        if (!(0, timing_safe_equal_1.timingSafeEqual)(encoder.encode(header), expectedSignature)) {
           throw new WebhookVerificationError("No matching signature found");
         }
       }
@@ -7493,13 +7491,13 @@ var uuid4;
 var init_uuid = __esm({
   "node_modules/@anthropic-ai/sdk/internal/utils/uuid.mjs"() {
     uuid4 = function() {
-      const { crypto: crypto2 } = globalThis;
-      if (crypto2?.randomUUID) {
-        uuid4 = crypto2.randomUUID.bind(crypto2);
-        return crypto2.randomUUID();
+      const { crypto: crypto3 } = globalThis;
+      if (crypto3?.randomUUID) {
+        uuid4 = crypto3.randomUUID.bind(crypto3);
+        return crypto3.randomUUID();
       }
       const u8 = new Uint8Array(1);
-      const randomByte = crypto2 ? () => crypto2.getRandomValues(u8)[0] : () => Math.random() * 255 & 255;
+      const randomByte = crypto3 ? () => crypto3.getRandomValues(u8)[0] : () => Math.random() * 255 & 255;
       return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (+c ^ randomByte() & 15 >> +c / 4).toString(16));
     };
   }
@@ -9030,7 +9028,7 @@ var init_json_schema = __esm({
 // node_modules/@anthropic-ai/sdk/internal/builtins/node.mjs
 import * as buffer from "node:buffer";
 import * as child_process from "node:child_process";
-import * as crypto from "node:crypto";
+import * as crypto2 from "node:crypto";
 import events from "node:events";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -9050,7 +9048,7 @@ var node_exports = {};
 __export(node_exports, {
   buffer: () => buffer,
   child_process: () => child_process,
-  crypto: () => crypto,
+  crypto: () => crypto2,
   events: () => events,
   fs: () => fs,
   os: () => os,
@@ -9815,7 +9813,7 @@ var init_node3 = __esm({
       return SubprocessPath2;
     })();
     fold = (names) => names.map((name) => foldName(name, WINDOWS));
-    tempName = () => ".secure-fs-tmp-" + crypto.randomBytes(8).toString("hex");
+    tempName = () => ".secure-fs-tmp-" + crypto2.randomBytes(8).toString("hex");
     startsWith = (names, prefix) => prefix.every((name, i) => names[i] === name);
     splitPath = (path3) => path3.split(SEPARATORS).filter((part) => part !== "" && part !== ".");
     states = /* @__PURE__ */ new WeakMap();
@@ -10267,7 +10265,7 @@ var init_node4 = __esm({
         checkMaxBytes(options.maxBytes, __classPrivateFieldGet(this, _Session_name, "f"));
         if (options.signal?.aborted)
           throw new SecureProcessError("aborted", __classPrivateFieldGet(this, _Session_name, "f"), { cause: options.signal.reason });
-        const marker = "end-" + crypto.randomBytes(16).toString("hex");
+        const marker = "end-" + crypto2.randomBytes(16).toString("hex");
         const text = input(marker);
         if (new RegExp("\\p{Cs}", "u").test(text))
           throw invalid("input is not Unicode text", __classPrivateFieldGet(this, _Session_name, "f"));
@@ -10689,7 +10687,7 @@ function markerSha(memoryStoreId) {
 ${memoryStoreId}`);
 }
 function sha256(text) {
-  return crypto.createHash("sha256").update(text, "utf-8").digest("hex");
+  return crypto2.createHash("sha256").update(text, "utf-8").digest("hex");
 }
 function fold2(p) {
   return foldName(p, false);
@@ -10719,7 +10717,7 @@ async function hashFiles({ files, hashes }) {
 }
 async function hashFile(files, rel) {
   const sha = await files.readStream(rel, async ({ chunks }) => {
-    const digest = crypto.createHash("sha256");
+    const digest = crypto2.createHash("sha256");
     for await (const chunk of chunks)
       digest.update(chunk);
     return digest.digest("hex");
@@ -12517,10 +12515,10 @@ command timed out after ${timeoutMs / 1e3}s
         replace(text, cut) {
           const saved = this.remove().then(async () => {
             const tmp = Root.at(TrustedPath.trust(os.tmpdir()), ROOT_OPTIONS2);
-            __classPrivateFieldSet(this, _SavedOutput_root, await tmp.createRoot(`bash-output-${crypto.randomUUID()}`), "f");
+            __classPrivateFieldSet(this, _SavedOutput_root, await tmp.createRoot(`bash-output-${crypto2.randomUUID()}`), "f");
             __classPrivateFieldSet(this, _SavedOutput_dir, (await __classPrivateFieldGet(this, _SavedOutput_root, "f").pathForSubprocess("")).value, "f");
             __classPrivateFieldGet(this, _SavedOutput_liveDirs, "f").add(__classPrivateFieldGet(this, _SavedOutput_dir, "f"));
-            const file = `${crypto.randomUUID()}.txt`;
+            const file = `${crypto2.randomUUID()}.txt`;
             const bytes = Buffer.alloc(Math.min(Buffer.byteLength(text), BASH_SAVED_OUTPUT_BYTES));
             await __classPrivateFieldGet(this, _SavedOutput_root, "f").write(file, bytes.subarray(0, bytes.write(text)), { ifExists: "refuse" });
             const what = cut ? `First ${BASH_SAVED_OUTPUT_BYTES >> 20} MiB of output` : "Full output";
@@ -15113,9 +15111,9 @@ var init_BetaMessageStream = __esm({
         _addMessageParam(message) {
           this.messages.push(message);
         }
-        _addMessage(message, emit2 = true) {
+        _addMessage(message, emit = true) {
           this.receivedMessages.push(message);
-          if (emit2) {
+          if (emit) {
             this._emit("message", message);
           }
         }
@@ -28472,10 +28470,10 @@ async function generateToolResponse(params, runnable, available, lastMessage, re
       const family = toolUse.toolset_name;
       const sequence = sequences.get(family) ?? { tail: Promise.resolve(), failed: false };
       sequences.set(family, sequence);
-      const registered2 = params.tools.some((t) => isRunnableToolset(t) && toolsetFamily(t) === family);
+      const registered3 = params.tools.some((t) => isRunnableToolset(t) && toolsetFamily(t) === family);
       const run2 = started ?? sequence.tail.then(() => sequence.failed ? toolsetResultBlock(toolUse, notExecutedText(family), true) : runToolsetCall(params, family, toolUse, requestOptions, client, toolOtelContext));
       sequence.tail = run2.then(({ is_error }) => {
-        if (is_error && registered2)
+        if (is_error && registered3)
           sequence.failed = true;
       }, () => {
         sequence.failed = true;
@@ -30133,9 +30131,9 @@ var init_MessageStream = __esm({
         _addMessageParam(message) {
           this.messages.push(message);
         }
-        _addMessage(message, emit2 = true) {
+        _addMessage(message, emit = true) {
           this.receivedMessages.push(message);
-          if (emit2) {
+          if (emit) {
             this._emit("message", message);
           }
         }
@@ -36910,13 +36908,13 @@ var init_credentials2 = __esm({
         return null;
       }
       const namedInEnv = profile == null && readEnv("ANTHROPIC_PROFILE") != null;
-      let fromEnv = null;
+      let fromEnv2 = null;
       if (profile == null && !namedInEnv) {
         const organizationId = readEnv("ANTHROPIC_ORGANIZATION_ID");
         const identityTokenFile = readEnv("ANTHROPIC_IDENTITY_TOKEN_FILE");
         const federationRuleId = readEnv("ANTHROPIC_FEDERATION_RULE_ID");
         if (federationRuleId && organizationId) {
-          fromEnv = {
+          fromEnv2 = {
             fromFile: false,
             config: {
               organization_id: organizationId,
@@ -36936,7 +36934,7 @@ var init_credentials2 = __esm({
             }
           };
           if (identityTokenFile || readEnv("ANTHROPIC_IDENTITY_TOKEN")) {
-            return fromEnv;
+            return fromEnv2;
           }
         }
       }
@@ -36951,7 +36949,7 @@ var init_credentials2 = __esm({
         if (namedInEnv) {
           throw new AnthropicError(`ANTHROPIC_PROFILE names the profile "${profileName}", but ${configPath} does not exist. Set ANTHROPIC_PROFILE to a profile that exists, or unset it.`);
         }
-        return fromEnv;
+        return fromEnv2;
       }
       let config;
       try {
@@ -38668,628 +38666,2724 @@ var init_client = __esm({
   }
 });
 
-// node_modules/@anthropic-ai/sdk/lib/middleware.mjs
-function stripFallbackBlocks(body) {
-  const messages = body.messages.flatMap((message) => {
-    if (message.role === "system" || !Array.isArray(message.content))
-      return [message];
-    const content = message.content.filter((block) => block.type !== "fallback");
-    if (content.length === message.content.length)
-      return [message];
-    return content.length > 0 ? [{ ...message, content }] : [];
-  });
-  return { ...body, messages };
-}
-function applyFallbackPatch(body, entry) {
-  const patched = { ...body };
-  for (const [key, value] of Object.entries(entry)) {
-    if (key === "output_config" && value != null) {
-      const merged = { ...patched[key] ?? {} };
-      for (const [subKey, subValue] of Object.entries(value)) {
-        patchField(merged, subKey, subValue);
-      }
-      patchField(patched, key, Object.keys(merged).length ? merged : null);
-    } else {
-      patchField(patched, key, value);
-    }
+// node_modules/@anthropic-ai/sdk/index.mjs
+var init_sdk = __esm({
+  "node_modules/@anthropic-ai/sdk/index.mjs"() {
+    init_client();
   }
-  if (entry.thinking === void 0 && body.thinking?.type === "between_tools") {
-    patched["thinking"] = { type: "disabled" };
-  }
-  return patched;
-}
-function patchField(target, key, value) {
-  if (value === void 0)
-    return;
-  if (value === null) {
-    delete target[key];
-  } else {
-    target[key] = value;
-  }
-}
-function betaRefusalFallbackMiddleware(fallbacks, options = {}) {
-  let warnedMissingState = false;
-  return async (request, next, ctx) => {
-    const [path3] = (ctx.options?.path ?? "").split("?");
-    if (fallbacks.length === 0 || ctx.options?.method !== "post" || path3 !== "/v1/messages" || ctx.options.__qualifiers?.["beta"] !== "true" || typeof ctx.options.body !== "object" || ctx.options.body == null) {
-      return next(request);
-    }
-    if (ctx.options.body.fallbacks != null) {
-      throw new AnthropicError("Sending the `fallbacks:` request param is not supported when using the `betaRefusalFallbackMiddleware`. You should either remove the middleware and send `fallbacks:` with the `server-side-fallback-2026-07-01` beta header to let the API handle refusal fallbacks, or omit the `fallbacks:` param if you'd like `betaRefusalFallbackMiddleware` to handle fallbacks on the client side.");
-    }
-    const onError = options.onError ?? ((error) => ctx.logger.error(`anthropic-sdk: betaRefusalFallbackMiddleware: ${error.message}`));
-    request = withMiddlewareHeaders(request, options.betas ?? DEFAULT_BETAS);
-    const body = stripFallbackBlocks(ctx.options.body);
-    const state = ctx.options.fallbackState;
-    const startIndex = state?.index ?? -1;
-    if (!Number.isInteger(startIndex) || startIndex < -1 || startIndex >= fallbacks.length) {
-      throw new AnthropicError(`fallbackState.index ${startIndex} is out of bounds for a chain of ${fallbacks.length} fallback(s); was the state shared with a different middleware?`);
-    }
-    const pin = (index2) => {
-      if (state) {
-        state.index = index2;
-      } else if (!warnedMissingState) {
-        warnedMissingState = true;
-        ctx.logger.warn("anthropic-sdk: betaRefusalFallbackMiddleware fell back without a `fallbackState` request option; follow-up requests will retry models that already refused. Pass a shared `{ fallbackState: new BetaFallbackState() }` to pin them to the accepted model.");
-      }
-    };
-    const initialBody = startIndex === -1 ? body : applyFallbackPatch(body, fallbacks[startIndex]);
-    const initialRequest = typeof request.body !== "string" ? request : { ...request, body: JSON.stringify(initialBody) };
-    const response = startIndex === -1 ? await next(initialRequest) : (await sendHop(next, ctx, fallbacks[startIndex], initialRequest)).response;
-    if (!response.ok) {
-      return response;
-    }
-    if (ctx.options.stream === true) {
-      const firstHop = startIndex + 1;
-      if (firstHop >= fallbacks.length || typeof initialRequest.body !== "string") {
-        return response;
-      }
-      return spliceFallbackStream({
-        request: initialRequest,
-        response,
-        next,
-        ctx,
-        fallbacks,
-        firstHop,
-        onError,
-        pin
-      });
-    }
-    let index = startIndex;
-    let res = response;
-    let requestedModel = initialBody.model;
-    const fallbackBlocks = [];
-    while (index < fallbacks.length - 1) {
-      const message = await ctx.parse(res);
-      if (message?.type !== "message" || message.stop_reason !== "refusal") {
-        break;
-      }
-      index += 1;
-      pin(index);
-      const entry = fallbacks[index];
-      const details = message.stop_details?.type === "refusal" ? message.stop_details : null;
-      fallbackBlocks.push({
-        type: "fallback",
-        // `requestedModel` is always set for a typed body; the `??` defends
-        // against an untyped body that carried no `model` field.
-        from: { model: requestedModel ?? message.model },
-        to: { model: entry.model },
-        trigger: { type: "refusal", category: details?.category ?? null }
-      });
-      requestedModel = entry.model;
-      ({ response: res } = await sendHop(next, ctx, entry, {
-        ...request,
-        body: JSON.stringify({
-          ...applyFallbackPatch(body, entry),
-          ...details?.fallback_credit_token ? { fallback_credit_token: creditTokenParam(details.fallback_credit_token) } : void 0
-        })
-      }));
-    }
-    if (fallbackBlocks.length === 0) {
-      return res;
-    }
-    const served = await ctx.parse(res);
-    if (served?.type !== "message" || served.stop_reason === "refusal" || !Array.isArray(served.content)) {
-      return res;
-    }
-    const headers = new Headers(res.headers);
-    headers.delete("content-length");
-    return new Response(JSON.stringify({ ...served, content: [...fallbackBlocks, ...served.content] }), {
-      status: res.status,
-      statusText: res.statusText,
-      headers
-    });
-  };
-}
-function spliceFallbackStream(args2) {
-  const controller = new AbortController();
-  const signal = args2.request.signal;
-  if (signal?.aborted) {
-    controller.abort(signal.reason);
-  } else {
-    signal?.addEventListener("abort", makeAbort(controller, signal), { once: true });
-  }
-  const iter = splicedEvents(args2, controller);
-  const body = new ReadableStream({
-    async pull(ctrl) {
-      try {
-        const { value, done } = await iter.next();
-        if (done)
-          return ctrl.close();
-        ctrl.enqueue(value);
-      } catch (err) {
-        ctrl.error(err);
-      }
-    },
-    async cancel() {
-      controller.abort();
-      await iter.return?.(void 0);
-    }
-  });
-  return new Response(body, args2.response);
-}
-async function* splicedEvents({ request, response, next, ctx, fallbacks, firstHop, onError, pin }, controller) {
-  const a = yield* consumeHop({
-    response,
-    controller,
-    indexBase: 0,
-    hasNext: true,
-    // the caller guarantees firstHop < fallbacks.length
-    onError,
-    splice: null
-  });
-  if (!a.refused)
-    return;
-  let nextIndex = a.nextIndex;
-  let token = a.refused.token;
-  let base = [];
-  let partial = a.refused.hasPrefillClaim ? toPrefillBlocks(a.blocks) : [];
-  let fromModel = a.model ?? "";
-  let lastUsage = a.refused.usage;
-  let refusalDetails = a.refused.stopDetails;
-  let refusalInputTransformations = a.refused.inputTransformations;
-  const iterations = hopIterations("message", a.model ?? "", a.refused.usage);
-  for (let hop = firstHop; hop < fallbacks.length; hop++) {
-    const entry = fallbacks[hop];
-    const { model } = entry;
-    let { speed } = entry;
-    const hasNext = hop + 1 < fallbacks.length;
-    pin(hop);
-    const fbIndex = nextIndex++;
-    yield emit("content_block_start", {
-      type: "content_block_start",
-      index: fbIndex,
-      content_block: {
-        type: "fallback",
-        from: { model: fromModel },
-        to: { model },
-        trigger: { type: "refusal", category: refusalDetails?.category ?? null }
-      }
-    });
-    yield emit("content_block_stop", {
-      type: "content_block_stop",
-      index: fbIndex
-    });
-    let continuation = [...base, ...partial];
-    let resB = null;
-    let failure = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const reqB = buildFallbackRequest(request, { model, speed, creditToken: token, continuation });
-      reqB.signal = controller.signal;
-      try {
-        const sent = await sendHop(next, ctx, entry, reqB);
-        resB = sent.response;
-        if (sent.droppedSpeed)
-          speed = null;
-      } catch (err) {
-        if (isAbortError(err))
-          throw err;
-        failure = {
-          kind: "request_failed",
-          message: `fallback request failed: ${err}`,
-          model,
-          status: null,
-          detail: err
-        };
-        break;
-      }
-      if (resB.ok)
-        break;
-      const errBody = await ctx.parse(resB).catch(() => null);
-      if (attempt === 0 && resB.status === 400 && partial.length) {
-        ctx.logger.warn(`anthropic-sdk: betaRefusalFallbackMiddleware: fallback request with the partial output appended was rejected (HTTP 400: ${JSON.stringify(errBody)}); retrying without it`);
-        continuation = base;
-        resB = null;
-        continue;
-      }
-      failure = {
-        kind: "request_failed",
-        message: `fallback request failed: HTTP ${resB.status}: ${JSON.stringify(errBody)}`,
-        model,
-        status: resB.status,
-        detail: errBody
-      };
-      break;
-    }
-    if (failure) {
-      onError(failure);
-      if (hasNext)
-        continue;
-      const stopDetails = {
-        ...refusalDetails,
-        recommended_model: model
-      };
-      yield emit("message_delta", {
-        type: "message_delta",
-        context_management: null,
-        delta: {
-          stop_reason: "refusal",
-          stop_sequence: null,
-          container: null,
-          stop_details: stopDetails
-        },
-        usage: { ...lastUsage, iterations },
-        ...refusalInputTransformations !== void 0 && {
-          input_transformations: refusalInputTransformations
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/property-provider/ProviderError.js
+var ProviderError;
+var init_ProviderError = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/property-provider/ProviderError.js"() {
+    ProviderError = class _ProviderError extends Error {
+      name = "ProviderError";
+      tryNextLink;
+      constructor(message, options = true) {
+        let logger;
+        let tryNextLink = true;
+        if (typeof options === "boolean") {
+          logger = void 0;
+          tryNextLink = options;
+        } else if (options != null && typeof options === "object") {
+          logger = options.logger;
+          tryNextLink = options.tryNextLink ?? true;
         }
-      });
-      yield emit("message_stop", { type: "message_stop" });
-      return;
-    }
-    const b = yield* consumeHop({
-      response: resB,
-      controller,
-      indexBase: nextIndex,
-      hasNext,
-      onError,
-      splice: { iterations, model }
-    });
-    if (!b.refused)
-      return;
-    token = b.refused.token;
-    refusalDetails = b.refused.stopDetails;
-    refusalInputTransformations = b.refused.inputTransformations;
-    base = continuation;
-    partial = b.refused.hasPrefillClaim ? toPrefillBlocks(b.blocks) : [];
-    iterations.push(...hopIterations("message", model, b.refused.usage));
-    lastUsage = b.refused.usage;
-    fromModel = model;
-    nextIndex = b.nextIndex;
-  }
-}
-function hopIterations(type, model, usage) {
-  const entries = (usage.iterations ?? []).map((entry) => entry.type === "message" || entry.type === "fallback_message" ? { ...entry, type: "message", model: entry.model ?? model } : entry);
-  const last = entries.filter((entry) => entry.type === "message").pop();
-  if (last) {
-    return entries.map((entry) => entry === last ? { ...last, type, model: last.model ?? model } : entry);
-  }
-  const own = entries.length > 0 ? null : usage;
-  if (type === "message") {
-    return [...entries, toIterationUsage("message", model, own)];
-  }
-  return [...entries, toIterationUsage("fallback_message", model, own)];
-}
-async function* consumeHop(args2) {
-  const { response, controller, indexBase, hasNext, onError, splice } = args2;
-  const tracker = new BlockTracker(indexBase);
-  let model;
-  let startUsage = null;
-  let startInputTransformations;
-  for await (const sse of Stream.rawEvents(response, controller)) {
-    const p = safeJSON(sse.data);
-    switch (p?.type) {
-      case "message_start": {
-        model = p.message.model;
-        startUsage = p.message.usage;
-        if ("input_transformations" in p.message)
-          startInputTransformations = p.message.input_transformations;
-        if (splice)
-          continue;
-        break;
+        super(message);
+        this.tryNextLink = tryNextLink;
+        Object.setPrototypeOf(this, _ProviderError.prototype);
+        logger?.debug?.(`@smithy/property-provider ${tryNextLink ? "->" : "(!)"} ${message}`);
       }
-      case "content_block_start": {
-        tracker.start(p);
-        if (splice) {
-          yield emit(p.type, p);
-          continue;
-        }
-        break;
-      }
-      case "content_block_delta": {
-        tracker.delta(p);
-        if (splice) {
-          yield emit(p.type, p);
-          continue;
-        }
-        break;
-      }
-      case "content_block_stop": {
-        tracker.stop(p);
-        if (splice) {
-          yield emit(p.type, p);
-          continue;
-        }
-        break;
-      }
-      case "message_delta": {
-        if (p.delta.stop_reason === "refusal") {
-          const details = p.delta.stop_details?.type === "refusal" ? p.delta.stop_details : null;
-          if (details?.fallback_credit_token && hasNext) {
-            const usage = backfill(p.usage, startUsage);
-            yield* tracker.closeOpenBlocks();
-            return {
-              refused: {
-                token: details.fallback_credit_token,
-                hasPrefillClaim: details.fallback_has_prefill_claim === true,
-                usage,
-                stopDetails: details,
-                inputTransformations: splice ? startInputTransformations : void 0
-              },
-              model,
-              blocks: tracker.contentBlocks(),
-              nextIndex: tracker.nextIndex
-            };
-          }
-          if (!details?.fallback_credit_token) {
-            onError({
-              kind: "no_credit_token",
-              message: "refusal stop_details has no fallback_credit_token",
-              event: p
-            });
-          } else {
-            onError({
-              kind: "chain_exhausted",
-              message: "refusal but no fallback entries remain",
-              event: p
-            });
-          }
-        }
-        if (splice) {
-          const usage = backfill(p.usage, startUsage);
-          usage.iterations = [
-            ...splice.iterations,
-            ...hopIterations("fallback_message", splice.model, usage)
-          ];
-          p.usage = usage;
-          if (!("input_transformations" in p) && startInputTransformations !== void 0) {
-            p.input_transformations = startInputTransformations;
-          }
-          yield emit("message_delta", p);
-          continue;
-        }
-        break;
-      }
-    }
-    yield passthroughSSE(sse);
-  }
-  return { refused: null, model, blocks: tracker.contentBlocks(), nextIndex: tracker.nextIndex };
-}
-function creditTokenParam(token) {
-  return { token, mode: "best_effort" };
-}
-function buildFallbackRequest(orig, { model, speed, creditToken, continuation }) {
-  const body = JSON.parse(orig.body);
-  body.model = model;
-  patchField(body, "speed", speed);
-  body.fallback_credit_token = creditTokenParam(creditToken);
-  if (body.thinking?.type === "between_tools") {
-    body.thinking = { type: "disabled" };
-  }
-  if (continuation.length) {
-    body.messages = [...body.messages, { role: "assistant", content: continuation }];
-  }
-  return { ...orig, headers: new Headers(orig.headers), body: JSON.stringify(body) };
-}
-async function sendHop(next, ctx, entry, request) {
-  const response = await next(request);
-  if (response.status !== 429 && response.status !== 529 || entry.speed !== void 0 || typeof request.body !== "string") {
-    return { response, droppedSpeed: false };
-  }
-  const { speed, ...body } = JSON.parse(request.body);
-  if (speed !== "fast")
-    return { response, droppedSpeed: false };
-  ctx.logger.info(`anthropic-sdk: betaRefusalFallbackMiddleware: fast fallback request to ${entry.model} was rejected (HTTP ${response.status}); retrying without \`speed\``);
-  await CancelReadableStream(response.body);
-  return { response: await next({ ...request, body: JSON.stringify(body) }), droppedSpeed: true };
-}
-function applyDelta(blocks, index, delta) {
-  const block = blocks.find((x) => x.index === index)?.block;
-  if (!block)
-    return;
-  switch (delta.type) {
-    case "text_delta": {
-      block.text = (block.text ?? "") + delta.text;
-      break;
-    }
-    case "input_json_delta": {
-      block._partial_json = (block._partial_json ?? "") + delta.partial_json;
-      break;
-    }
-    case "citations_delta":
-      (block.citations ?? (block.citations = [])).push(delta.citation);
-      break;
-    case "thinking_delta": {
-      block.thinking = (block.thinking ?? "") + delta.thinking;
-      break;
-    }
-    case "signature_delta": {
-      block.signature = delta.signature;
-      break;
-    }
-    case "compaction_delta": {
-      block.content = delta.content;
-      if ("encrypted_content" in delta) {
-        block.encrypted_content = delta.encrypted_content;
-      }
-      break;
-    }
-    default:
-      /* @__PURE__ */ ((_) => {
-      })(delta);
-  }
-}
-function toPrefillBlocks(responseBlocks) {
-  return responseBlocks.map((b) => {
-    if (typeof b?._partial_json !== "string")
-      return b;
-    const { _partial_json, ...block } = b;
-    return { ...block, input: safeJSON(_partial_json) ?? block.input };
-  });
-}
-function withMiddlewareHeaders(request, betas) {
-  const headers = new Headers(request.headers);
-  const existing = new Set(headers.get("anthropic-beta")?.split(",").map((s) => s.trim()));
-  for (const beta of betas) {
-    if (!existing.has(beta)) {
-      existing.add(beta);
-      headers.set("anthropic-beta", [...existing].join(","));
-    }
-  }
-  headers.set(STAINLESS_HELPER_HEADER, appendHeaderValue(headers.get(STAINLESS_HELPER_HEADER), "fallback-refusal-middleware"));
-  return { ...request, headers };
-}
-function emit(event, payload) {
-  const sse = { event, data: JSON.stringify(payload), raw: [] };
-  return encoder.encode(serializeSSE(sse));
-}
-function passthroughSSE(sse) {
-  return encoder.encode(sse.raw.length ? sse.raw.join("\n") + "\n\n" : serializeSSE(sse));
-}
-function toIterationUsage(type, model, u) {
-  return {
-    type,
-    model,
-    input_tokens: u?.input_tokens ?? 0,
-    output_tokens: u?.output_tokens ?? 0,
-    cache_read_input_tokens: u?.cache_read_input_tokens ?? 0,
-    cache_creation_input_tokens: u?.cache_creation_input_tokens ?? 0,
-    cache_creation: u?.cache_creation ?? null
-  };
-}
-function backfill(primary, fallback) {
-  const out = { ...fallback ?? {}, ...primary ?? {} };
-  for (const k of Object.keys(out)) {
-    if (out[k] == null && fallback?.[k] != null)
-      out[k] = fallback[k];
-  }
-  return out;
-}
-function serializeSSE(sse) {
-  let out = "";
-  if (sse.event !== null)
-    out += `event: ${sse.event}
-`;
-  for (const line of sse.data.split("\n"))
-    out += `data: ${line}
-`;
-  return out + "\n";
-}
-function makeAbort(controller, signal) {
-  return () => controller.abort(signal.reason);
-}
-var encoder, DEFAULT_BETAS, BlockTracker;
-var init_middleware2 = __esm({
-  "node_modules/@anthropic-ai/sdk/lib/middleware.mjs"() {
-    init_error();
-    init_streaming();
-    init_errors();
-    init_headers();
-    init_shims();
-    init_stainless_helper_header();
-    init_values();
-    init_request_options();
-    encoder = new TextEncoder();
-    DEFAULT_BETAS = ["fallback-credit-2026-07-01"];
-    BlockTracker = class {
-      constructor(indexBase = 0) {
-        this.indexBase = indexBase;
-        this.blocks = [];
-        this.open = [];
-        this.nextIndex = indexBase;
-      }
-      /** The accumulated content blocks, in start order. */
-      contentBlocks() {
-        return this.blocks.map((b) => b.block);
-      }
-      /** Track a content_block_start, shifting `event.index`. */
-      start(event) {
-        this.blocks.push({ index: event.index, block: { ...event.content_block } });
-        event.index += this.indexBase;
-        this.open.push(event.index);
-        this.nextIndex = Math.max(this.nextIndex, event.index + 1);
-      }
-      /** Apply a content_block_delta to its accumulating block, shifting `event.index`. */
-      delta(event) {
-        applyDelta(this.blocks, event.index, event.delta);
-        event.index += this.indexBase;
-      }
-      /** Track a content_block_stop, shifting `event.index`. */
-      stop(event) {
-        event.index += this.indexBase;
-        const i = this.open.indexOf(event.index);
-        if (i !== -1)
-          this.open.splice(i, 1);
-        this.nextIndex = Math.max(this.nextIndex, event.index + 1);
-      }
-      /** content_block_stop events for any blocks still open. */
-      *closeOpenBlocks() {
-        for (const index of this.open) {
-          yield emit("content_block_stop", {
-            type: "content_block_stop",
-            index
-          });
-        }
-        this.open.length = 0;
+      static from(error, options = true) {
+        return Object.assign(new this(error.message, options), error);
       }
     };
   }
 });
 
-// node_modules/@anthropic-ai/sdk/index.mjs
-var init_index = __esm({
-  "node_modules/@anthropic-ai/sdk/index.mjs"() {
-    init_client();
-    init_uploads2();
-    init_api_promise();
-    init_client();
-    init_pagination();
-    init_error();
-    init_middleware2();
+// node_modules/@smithy/core/dist-es/submodules/config/property-provider/CredentialsProviderError.js
+var CredentialsProviderError;
+var init_CredentialsProviderError = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/property-provider/CredentialsProviderError.js"() {
+    init_ProviderError();
+    CredentialsProviderError = class _CredentialsProviderError extends ProviderError {
+      name = "CredentialsProviderError";
+      constructor(message, options = true) {
+        super(message, options);
+        Object.setPrototypeOf(this, _CredentialsProviderError.prototype);
+      }
+    };
   }
 });
-init_index();
+
+// node_modules/@smithy/core/dist-es/submodules/config/property-provider/chain.js
+var chain;
+var init_chain = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/property-provider/chain.js"() {
+    init_ProviderError();
+    chain = (...providers) => async () => {
+      if (providers.length === 0) {
+        throw new ProviderError("No providers in chain");
+      }
+      let lastProviderError;
+      for (const provider of providers) {
+        try {
+          const credentials = await provider();
+          return credentials;
+        } catch (err) {
+          lastProviderError = err;
+          if (err?.tryNextLink) {
+            continue;
+          }
+          throw err;
+        }
+      }
+      throw lastProviderError;
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/property-provider/fromValue.js
+var fromValue;
+var init_fromValue = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/property-provider/fromValue.js"() {
+    fromValue = (staticValue) => () => Promise.resolve(staticValue);
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/property-provider/memoize.js
+var memoize;
+var init_memoize = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/property-provider/memoize.js"() {
+    memoize = (provider, isExpired, requiresRefresh) => {
+      let resolved;
+      let pending;
+      let hasResult;
+      let isConstant = false;
+      const coalesceProvider = async () => {
+        if (!pending) {
+          pending = provider();
+        }
+        try {
+          resolved = await pending;
+          hasResult = true;
+          isConstant = false;
+        } finally {
+          pending = void 0;
+        }
+        return resolved;
+      };
+      if (isExpired === void 0) {
+        return async (options) => {
+          if (!hasResult || options?.forceRefresh) {
+            resolved = await coalesceProvider();
+          }
+          return resolved;
+        };
+      }
+      return async (options) => {
+        if (!hasResult || options?.forceRefresh) {
+          resolved = await coalesceProvider();
+        }
+        if (isConstant) {
+          return resolved;
+        }
+        if (requiresRefresh && !requiresRefresh(resolved)) {
+          isConstant = true;
+          return resolved;
+        }
+        if (isExpired(resolved)) {
+          await coalesceProvider();
+          return resolved;
+        }
+        return resolved;
+      };
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/getHomeDir.js
+import { homedir } from "node:os";
+import { sep } from "node:path";
+var homeDirCache, getHomeDirCacheKey, getHomeDir;
+var init_getHomeDir = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/getHomeDir.js"() {
+    homeDirCache = {};
+    getHomeDirCacheKey = () => {
+      if (process && process.geteuid) {
+        return `${process.geteuid()}`;
+      }
+      return "DEFAULT";
+    };
+    getHomeDir = () => {
+      const { HOME, USERPROFILE, HOMEPATH, HOMEDRIVE = `C:${sep}` } = process.env;
+      if (HOME) {
+        return HOME;
+      }
+      if (USERPROFILE) {
+        return USERPROFILE;
+      }
+      if (HOMEPATH) {
+        return `${HOMEDRIVE}${HOMEPATH}`;
+      }
+      const homeDirCacheKey = getHomeDirCacheKey();
+      if (!homeDirCache[homeDirCacheKey]) {
+        homeDirCache[homeDirCacheKey] = homedir();
+      }
+      return homeDirCache[homeDirCacheKey];
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/getProfileName.js
+var ENV_PROFILE, DEFAULT_PROFILE, getProfileName;
+var init_getProfileName = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/getProfileName.js"() {
+    ENV_PROFILE = "AWS_PROFILE";
+    DEFAULT_PROFILE = "default";
+    getProfileName = (init) => init.profile || process.env[ENV_PROFILE] || DEFAULT_PROFILE;
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/constants.js
+var CONFIG_PREFIX_SEPARATOR;
+var init_constants2 = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/constants.js"() {
+    CONFIG_PREFIX_SEPARATOR = ".";
+  }
+});
+
+// node_modules/@smithy/types/dist-es/profile.js
+var IniSectionType;
+var init_profile = __esm({
+  "node_modules/@smithy/types/dist-es/profile.js"() {
+    (function(IniSectionType2) {
+      IniSectionType2["PROFILE"] = "profile";
+      IniSectionType2["SSO_SESSION"] = "sso-session";
+      IniSectionType2["SERVICES"] = "services";
+    })(IniSectionType || (IniSectionType = {}));
+  }
+});
+
+// node_modules/@smithy/types/dist-es/index.js
+var init_dist_es = __esm({
+  "node_modules/@smithy/types/dist-es/index.js"() {
+    init_profile();
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/getConfigData.js
+var getConfigData;
+var init_getConfigData = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/getConfigData.js"() {
+    init_dist_es();
+    init_constants2();
+    getConfigData = (data) => Object.entries(data).filter(([key]) => {
+      const indexOfSeparator = key.indexOf(CONFIG_PREFIX_SEPARATOR);
+      if (indexOfSeparator === -1) {
+        return false;
+      }
+      return Object.values(IniSectionType).includes(key.substring(0, indexOfSeparator));
+    }).reduce((acc, [key, value]) => {
+      const indexOfSeparator = key.indexOf(CONFIG_PREFIX_SEPARATOR);
+      const updatedKey = key.substring(0, indexOfSeparator) === IniSectionType.PROFILE ? key.substring(indexOfSeparator + 1) : key;
+      acc[updatedKey] = value;
+      return acc;
+    }, {
+      ...data.default && { default: data.default }
+    });
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/getConfigFilepath.js
+import { join as join2 } from "node:path";
+var ENV_CONFIG_PATH, getConfigFilepath;
+var init_getConfigFilepath = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/getConfigFilepath.js"() {
+    init_getHomeDir();
+    ENV_CONFIG_PATH = "AWS_CONFIG_FILE";
+    getConfigFilepath = () => process.env[ENV_CONFIG_PATH] || join2(getHomeDir(), ".aws", "config");
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/getCredentialsFilepath.js
+import { join as join3 } from "node:path";
+var ENV_CREDENTIALS_PATH, getCredentialsFilepath;
+var init_getCredentialsFilepath = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/getCredentialsFilepath.js"() {
+    init_getHomeDir();
+    ENV_CREDENTIALS_PATH = "AWS_SHARED_CREDENTIALS_FILE";
+    getCredentialsFilepath = () => process.env[ENV_CREDENTIALS_PATH] || join3(getHomeDir(), ".aws", "credentials");
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/parseIni.js
+var prefixKeyRegex, profileNameBlockList, parseIni;
+var init_parseIni = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/parseIni.js"() {
+    init_dist_es();
+    init_constants2();
+    prefixKeyRegex = /^([\w-]+)\s(["'])?([\w-@+.%:/]+)\2$/;
+    profileNameBlockList = ["__proto__", "profile __proto__"];
+    parseIni = (iniData) => {
+      const map = {};
+      let currentSection;
+      let currentSubSection;
+      for (const iniLine of iniData.split(/\r?\n/)) {
+        const trimmedLine = iniLine.split(/(^|\s)[;#]/)[0].trim();
+        const isSection = trimmedLine[0] === "[" && trimmedLine[trimmedLine.length - 1] === "]";
+        if (isSection) {
+          currentSection = void 0;
+          currentSubSection = void 0;
+          const sectionName = trimmedLine.substring(1, trimmedLine.length - 1);
+          const matches = prefixKeyRegex.exec(sectionName);
+          if (matches) {
+            const [, prefix, , name] = matches;
+            if (Object.values(IniSectionType).includes(prefix)) {
+              currentSection = [prefix, name].join(CONFIG_PREFIX_SEPARATOR);
+            }
+          } else {
+            currentSection = sectionName;
+          }
+          if (profileNameBlockList.includes(sectionName)) {
+            throw new Error(`Found invalid profile name "${sectionName}"`);
+          }
+        } else if (currentSection) {
+          const indexOfEqualsSign = trimmedLine.indexOf("=");
+          if (![0, -1].includes(indexOfEqualsSign)) {
+            const [name, value] = [
+              trimmedLine.substring(0, indexOfEqualsSign).trim(),
+              trimmedLine.substring(indexOfEqualsSign + 1).trim()
+            ];
+            if (value === "") {
+              currentSubSection = name;
+            } else {
+              if (currentSubSection && iniLine.trimStart() === iniLine) {
+                currentSubSection = void 0;
+              }
+              map[currentSection] = map[currentSection] || {};
+              const key = currentSubSection ? [currentSubSection, name].join(CONFIG_PREFIX_SEPARATOR) : name;
+              map[currentSection][key] = value;
+            }
+          }
+        }
+      }
+      return map;
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/readFile.js
+import { readFile as fsReadFile } from "node:fs/promises";
+var filePromises, fileIntercept, readFile;
+var init_readFile = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/readFile.js"() {
+    filePromises = {};
+    fileIntercept = {};
+    readFile = (path3, options) => {
+      if (fileIntercept[path3] !== void 0) {
+        return fileIntercept[path3];
+      }
+      if (!filePromises[path3] || options?.ignoreCache) {
+        filePromises[path3] = fsReadFile(path3, "utf8");
+      }
+      return filePromises[path3];
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/loadSharedConfigFiles.js
+import { join as join4 } from "node:path";
+var swallowError, loadSharedConfigFiles;
+var init_loadSharedConfigFiles = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/shared-ini-file-loader/loadSharedConfigFiles.js"() {
+    init_getConfigData();
+    init_getConfigFilepath();
+    init_getCredentialsFilepath();
+    init_getHomeDir();
+    init_parseIni();
+    init_readFile();
+    swallowError = () => ({});
+    loadSharedConfigFiles = async (init = {}) => {
+      const { filepath = getCredentialsFilepath(), configFilepath = getConfigFilepath() } = init;
+      const homeDir = getHomeDir();
+      const relativeHomeDirPrefix = "~/";
+      let resolvedFilepath = filepath;
+      if (filepath.startsWith(relativeHomeDirPrefix)) {
+        resolvedFilepath = join4(homeDir, filepath.slice(2));
+      }
+      let resolvedConfigFilepath = configFilepath;
+      if (configFilepath.startsWith(relativeHomeDirPrefix)) {
+        resolvedConfigFilepath = join4(homeDir, configFilepath.slice(2));
+      }
+      const parsedFiles = await Promise.all([
+        readFile(resolvedConfigFilepath, {
+          ignoreCache: init.ignoreCache
+        }).then(parseIni).then(getConfigData).catch(swallowError),
+        readFile(resolvedFilepath, {
+          ignoreCache: init.ignoreCache
+        }).then(parseIni).catch(swallowError)
+      ]);
+      return {
+        configFile: parsedFiles[0],
+        credentialsFile: parsedFiles[1]
+      };
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/node-config-provider/getSelectorName.js
+function getSelectorName(functionString) {
+  try {
+    const constants = new Set(Array.from(functionString.match(/([A-Z_]){3,}/g) ?? []));
+    constants.delete("CONFIG");
+    constants.delete("CONFIG_PREFIX_SEPARATOR");
+    constants.delete("ENV");
+    return [...constants].join(", ");
+  } catch (ignored) {
+    return functionString;
+  }
+}
+var init_getSelectorName = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/node-config-provider/getSelectorName.js"() {
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/node-config-provider/fromEnv.js
+var fromEnv;
+var init_fromEnv = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/node-config-provider/fromEnv.js"() {
+    init_CredentialsProviderError();
+    init_getSelectorName();
+    fromEnv = (envVarSelector, options) => async () => {
+      try {
+        const config = envVarSelector(process.env, options);
+        if (config === void 0) {
+          throw new Error();
+        }
+        return config;
+      } catch (e) {
+        throw new CredentialsProviderError(e.message || `Not found in ENV: ${getSelectorName(envVarSelector.toString())}`, { logger: options?.logger });
+      }
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/node-config-provider/fromSharedConfigFiles.js
+var fromSharedConfigFiles;
+var init_fromSharedConfigFiles = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/node-config-provider/fromSharedConfigFiles.js"() {
+    init_CredentialsProviderError();
+    init_getProfileName();
+    init_loadSharedConfigFiles();
+    init_getSelectorName();
+    fromSharedConfigFiles = (configSelector, { preferredFile = "config", ...init } = {}) => async () => {
+      const profile = getProfileName(init);
+      const { configFile, credentialsFile } = await loadSharedConfigFiles(init);
+      const profileFromCredentials = credentialsFile[profile] || {};
+      const profileFromConfig = configFile[profile] || {};
+      const mergedProfile = preferredFile === "config" ? { ...profileFromCredentials, ...profileFromConfig } : { ...profileFromConfig, ...profileFromCredentials };
+      try {
+        const cfgFile = preferredFile === "config" ? configFile : credentialsFile;
+        const configValue = configSelector(mergedProfile, cfgFile);
+        if (configValue === void 0) {
+          throw new Error();
+        }
+        return configValue;
+      } catch (e) {
+        throw new CredentialsProviderError(e.message || `Not found in config files w/ profile [${profile}]: ${getSelectorName(configSelector.toString())}`, { logger: init.logger });
+      }
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/node-config-provider/fromStatic.js
+var isFunction, fromStatic;
+var init_fromStatic = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/node-config-provider/fromStatic.js"() {
+    init_fromValue();
+    isFunction = (func) => typeof func === "function";
+    fromStatic = (defaultValue) => isFunction(defaultValue) ? async () => await defaultValue() : fromValue(defaultValue);
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/node-config-provider/configLoader.js
+var loadConfig;
+var init_configLoader = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/node-config-provider/configLoader.js"() {
+    init_chain();
+    init_memoize();
+    init_fromEnv();
+    init_fromSharedConfigFiles();
+    init_fromStatic();
+    loadConfig = ({ environmentVariableSelector, configFileSelector, default: defaultValue }, configuration = {}) => {
+      const { signingName, logger } = configuration;
+      const envOptions = { signingName, logger };
+      return memoize(chain(fromEnv(environmentVariableSelector, envOptions), fromSharedConfigFiles(configFileSelector, configuration), fromStatic(defaultValue)));
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/transport/hasOwn.js
+function hasOwn3(o, k) {
+  return Object.prototype.hasOwnProperty.call(o, k);
+}
+var init_hasOwn = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/transport/hasOwn.js"() {
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/transport/httpRequest.js
+function cloneQuery(query) {
+  return Object.keys(query).reduce((carry, paramName) => {
+    const param = query[paramName];
+    return {
+      ...carry,
+      [paramName]: Array.isArray(param) ? [...param] : param
+    };
+  }, {});
+}
+var HttpRequest;
+var init_httpRequest = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/transport/httpRequest.js"() {
+    HttpRequest = class _HttpRequest {
+      method;
+      protocol;
+      hostname;
+      port;
+      path;
+      query;
+      headers;
+      username;
+      password;
+      fragment;
+      body;
+      constructor(options) {
+        this.method = options.method || "GET";
+        this.hostname = options.hostname || "localhost";
+        this.port = options.port;
+        this.query = options.query || {};
+        this.headers = options.headers || {};
+        this.body = options.body;
+        this.protocol = options.protocol ? options.protocol.slice(-1) !== ":" ? `${options.protocol}:` : options.protocol : "https:";
+        this.path = options.path ? options.path.charAt(0) !== "/" ? `/${options.path}` : options.path : "/";
+        this.username = options.username;
+        this.password = options.password;
+        this.fragment = options.fragment;
+      }
+      static clone(request) {
+        const cloned = new _HttpRequest({
+          ...request,
+          headers: { ...request.headers }
+        });
+        if (cloned.query) {
+          cloned.query = cloneQuery(cloned.query);
+        }
+        return cloned;
+      }
+      static isInstance(request) {
+        if (!request) {
+          return false;
+        }
+        const req = request;
+        return "method" in req && "protocol" in req && "hostname" in req && "path" in req && typeof req["query"] === "object" && typeof req["headers"] === "object";
+      }
+      clone() {
+        return _HttpRequest.clone(this);
+      }
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/transport/httpResponse.js
+var HttpResponse;
+var init_httpResponse = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/transport/httpResponse.js"() {
+    HttpResponse = class {
+      statusCode;
+      reason;
+      headers;
+      body;
+      constructor(options) {
+        this.statusCode = options.statusCode;
+        this.reason = options.reason;
+        this.headers = options.headers || {};
+        this.body = options.body;
+      }
+      static isInstance(response) {
+        if (!response) {
+          return false;
+        }
+        const resp = response;
+        return typeof resp.statusCode === "number" && typeof resp.headers === "object";
+      }
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/transport/normalizeProvider.js
+var normalizeProvider;
+var init_normalizeProvider = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/transport/normalizeProvider.js"() {
+    normalizeProvider = (input) => {
+      if (typeof input === "function") {
+        return input;
+      }
+      const promisified = Promise.resolve(input);
+      return () => promisified;
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/transport/index.js
+var init_transport = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/transport/index.js"() {
+    init_hasOwn();
+    init_httpRequest();
+    init_httpResponse();
+    init_normalizeProvider();
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/client/index.js
+var init_client2 = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/client/index.js"() {
+    init_transport();
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/defaults-mode/constants.js
+var ENV_IMDS_DISABLED, IMDS_REGION_PATH, IMDS_TOKEN_PATH, X_AWS_EC2_METADATA_TOKEN, X_AWS_EC2_METADATA_TOKEN_TTL;
+var init_constants3 = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/defaults-mode/constants.js"() {
+    ENV_IMDS_DISABLED = "AWS_EC2_METADATA_DISABLED";
+    IMDS_REGION_PATH = "/latest/meta-data/placement/region";
+    IMDS_TOKEN_PATH = "/latest/api/token";
+    X_AWS_EC2_METADATA_TOKEN = "x-aws-ec2-metadata-token";
+    X_AWS_EC2_METADATA_TOKEN_TTL = "x-aws-ec2-metadata-token-ttl-seconds";
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/getInstanceMetadataRegion.js
+var TIMEOUT_MS, NEG_CACHE_TTL_MS, negativeCacheUntil, getInstanceMetadataRegion, cacheNegativeAndReturnUndefined, resolveImdsEndpoint, imdsRequest;
+var init_getInstanceMetadataRegion = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/getInstanceMetadataRegion.js"() {
+    init_constants3();
+    TIMEOUT_MS = 1e3;
+    NEG_CACHE_TTL_MS = 6e4;
+    negativeCacheUntil = 0;
+    getInstanceMetadataRegion = async () => {
+      if (process.env[ENV_IMDS_DISABLED]) {
+        return void 0;
+      }
+      if (Date.now() < negativeCacheUntil) {
+        return void 0;
+      }
+      try {
+        const endpoint = resolveImdsEndpoint();
+        const token = (await imdsRequest({
+          ...endpoint,
+          path: IMDS_TOKEN_PATH,
+          method: "PUT",
+          headers: {
+            [X_AWS_EC2_METADATA_TOKEN_TTL]: "21600"
+          }
+        })).toString();
+        const region = (await imdsRequest({
+          ...endpoint,
+          path: IMDS_REGION_PATH,
+          method: "GET",
+          headers: {
+            [X_AWS_EC2_METADATA_TOKEN]: token
+          }
+        })).toString().trim();
+        return region || cacheNegativeAndReturnUndefined();
+      } catch {
+        return cacheNegativeAndReturnUndefined();
+      }
+    };
+    cacheNegativeAndReturnUndefined = () => {
+      negativeCacheUntil = Date.now() + NEG_CACHE_TTL_MS;
+      return void 0;
+    };
+    resolveImdsEndpoint = () => {
+      const envEndpoint = process.env.AWS_EC2_METADATA_SERVICE_ENDPOINT;
+      if (envEndpoint) {
+        const url = new URL(envEndpoint);
+        return {
+          hostname: url.hostname.replace(/^\[(.+)]$/, "$1"),
+          port: url.port ? Number(url.port) : void 0
+        };
+      }
+      if (process.env.AWS_EC2_METADATA_SERVICE_ENDPOINT_MODE === "IPv6") {
+        return { hostname: "fd00:ec2::254" };
+      }
+      return { hostname: "169.254.169.254" };
+    };
+    imdsRequest = async (options) => {
+      const { request } = await import("node:http");
+      return new Promise((resolve, reject) => {
+        const req = request({
+          hostname: options.hostname,
+          port: options.port,
+          path: options.path,
+          method: options.method,
+          headers: options.headers,
+          timeout: TIMEOUT_MS,
+          signal: AbortSignal.timeout(TIMEOUT_MS)
+        });
+        req.on("error", (err) => {
+          reject(err);
+          req.destroy();
+        });
+        req.on("timeout", () => {
+          reject(new Error("TimeoutError from instance metadata service"));
+          req.destroy();
+        });
+        req.on("response", (res) => {
+          const { statusCode = 400 } = res;
+          if (statusCode < 200 || statusCode >= 300) {
+            reject(Object.assign(new Error("Error response received from instance metadata service"), { statusCode }));
+            req.destroy();
+            return;
+          }
+          const chunks = [];
+          res.on("data", (chunk) => chunks.push(chunk));
+          res.on("end", () => {
+            resolve(Buffer.concat(chunks));
+            req.destroy();
+          });
+        });
+        req.end();
+      });
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/config.js
+var REGION_ENV_NAME, REGION_INI_NAME, NODE_REGION_CONFIG_OPTIONS, NODE_REGION_CONFIG_FILE_OPTIONS;
+var init_config = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/config-resolver/regionConfig/config.js"() {
+    init_getInstanceMetadataRegion();
+    REGION_ENV_NAME = "AWS_REGION";
+    REGION_INI_NAME = "region";
+    NODE_REGION_CONFIG_OPTIONS = {
+      environmentVariableSelector: (env) => env[REGION_ENV_NAME],
+      configFileSelector: (profile) => profile[REGION_INI_NAME],
+      default: async () => {
+        const region = await getInstanceMetadataRegion();
+        if (region) {
+          return region;
+        }
+        throw new Error("Region is missing");
+      }
+    };
+    NODE_REGION_CONFIG_FILE_OPTIONS = {
+      preferredFile: "credentials"
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/config/index.js
+var init_config2 = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/config/index.js"() {
+    init_configLoader();
+    init_config();
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/is-array-buffer/is-array-buffer.js
+var isArrayBuffer2;
+var init_is_array_buffer = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/is-array-buffer/is-array-buffer.js"() {
+    isArrayBuffer2 = (arg) => typeof ArrayBuffer === "function" && arg instanceof ArrayBuffer || Object.prototype.toString.call(arg) === "[object ArrayBuffer]";
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/util-buffer-from/buffer-from.js
+var fromArrayBuffer2, fromString2;
+var init_buffer_from = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/util-buffer-from/buffer-from.js"() {
+    init_is_array_buffer();
+    fromArrayBuffer2 = (input, offset = 0, length = input.byteLength - offset) => {
+      if (!isArrayBuffer2(input)) {
+        throw new TypeError(`The "input" argument must be ArrayBuffer. Received type ${typeof input} (${input})`);
+      }
+      return Buffer.from(input, offset, length);
+    };
+    fromString2 = (input, encoding) => {
+      if (typeof input !== "string") {
+        throw new TypeError(`The "input" argument must be of type string. Received type ${typeof input} (${input})`);
+      }
+      return encoding ? Buffer.from(input, encoding) : Buffer.from(input);
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/util-base64/fromBase64.js
+var BASE64_REGEX, fromBase642;
+var init_fromBase64 = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/util-base64/fromBase64.js"() {
+    init_buffer_from();
+    BASE64_REGEX = /^[A-Za-z0-9+/]*={0,2}$/;
+    fromBase642 = (input) => {
+      if (input.length * 3 % 4 !== 0) {
+        throw new TypeError(`Incorrect padding on base64 string.`);
+      }
+      if (!BASE64_REGEX.exec(input)) {
+        throw new TypeError(`Invalid base64 string.`);
+      }
+      const buffer2 = fromString2(input, "base64");
+      return new Uint8Array(buffer2.buffer, buffer2.byteOffset, buffer2.byteLength);
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/util-utf8/fromUtf8.js
+var fromUtf83;
+var init_fromUtf8 = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/util-utf8/fromUtf8.js"() {
+    init_buffer_from();
+    fromUtf83 = (input) => {
+      const buf = fromString2(input, "utf8");
+      return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength / Uint8Array.BYTES_PER_ELEMENT);
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/util-base64/toBase64.js
+var toBase64;
+var init_toBase64 = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/util-base64/toBase64.js"() {
+    init_buffer_from();
+    init_fromUtf8();
+    toBase64 = (_input) => {
+      let input;
+      if (typeof _input === "string") {
+        input = fromUtf83(_input);
+      } else {
+        input = _input;
+      }
+      if (typeof input !== "object" || typeof input.byteOffset !== "number" || typeof input.byteLength !== "number") {
+        throw new Error("@smithy/util-base64: toBase64 encoder function only accepts string | Uint8Array.");
+      }
+      return fromArrayBuffer2(input.buffer, input.byteOffset, input.byteLength).toString("base64");
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/util-stream/blob/Uint8ArrayBlobAdapter.js
+function bindUint8ArrayBlobAdapter(toUtf82, fromUtf84, toBase642, fromBase643) {
+  return class Uint8ArrayBlobAdapter2 extends Uint8Array {
+    static fromString(source, encoding = "utf-8") {
+      if (typeof source === "string") {
+        if (encoding === "base64") {
+          return Uint8ArrayBlobAdapter2.mutate(fromBase643(source));
+        }
+        return Uint8ArrayBlobAdapter2.mutate(fromUtf84(source));
+      }
+      throw new Error(`Unsupported conversion from ${typeof source} to Uint8ArrayBlobAdapter.`);
+    }
+    static mutate(source) {
+      Object.setPrototypeOf(source, Uint8ArrayBlobAdapter2.prototype);
+      return source;
+    }
+    transformToString(encoding = "utf-8") {
+      if (encoding === "base64") {
+        return toBase642(this);
+      }
+      return toUtf82(this);
+    }
+  };
+}
+var init_Uint8ArrayBlobAdapter = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/util-stream/blob/Uint8ArrayBlobAdapter.js"() {
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/util-utf8/toUtf8.js
+var toUtf8;
+var init_toUtf8 = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/util-utf8/toUtf8.js"() {
+    init_buffer_from();
+    toUtf8 = (input) => {
+      if (typeof input === "string") {
+        return input;
+      }
+      if (typeof input !== "object" || typeof input.byteOffset !== "number" || typeof input.byteLength !== "number") {
+        throw new Error("@smithy/util-utf8: toUtf8 encoder function only accepts string | Uint8Array.");
+      }
+      return fromArrayBuffer2(input.buffer, input.byteOffset, input.byteLength).toString("utf8");
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/uuid/v4.js
+function bindV4(getRandomValues2) {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return () => crypto.randomUUID();
+  }
+  return () => {
+    const rnds = new Uint8Array(16);
+    getRandomValues2(rnds);
+    rnds[6] = rnds[6] & 15 | 64;
+    rnds[8] = rnds[8] & 63 | 128;
+    return decimalToHex[rnds[0]] + decimalToHex[rnds[1]] + decimalToHex[rnds[2]] + decimalToHex[rnds[3]] + "-" + decimalToHex[rnds[4]] + decimalToHex[rnds[5]] + "-" + decimalToHex[rnds[6]] + decimalToHex[rnds[7]] + "-" + decimalToHex[rnds[8]] + decimalToHex[rnds[9]] + "-" + decimalToHex[rnds[10]] + decimalToHex[rnds[11]] + decimalToHex[rnds[12]] + decimalToHex[rnds[13]] + decimalToHex[rnds[14]] + decimalToHex[rnds[15]];
+  };
+}
+var decimalToHex;
+var init_v4 = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/uuid/v4.js"() {
+    decimalToHex = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/util-hex-encoding/hex-encoding.js
+function fromHex(encoded) {
+  if (encoded.length % 2 !== 0) {
+    throw new Error("Hex encoded strings must have an even number length");
+  }
+  const out = new Uint8Array(encoded.length / 2);
+  for (let i = 0; i < encoded.length; i += 2) {
+    const encodedByte = encoded.slice(i, i + 2).toLowerCase();
+    if (encodedByte in HEX_TO_SHORT) {
+      out[i / 2] = HEX_TO_SHORT[encodedByte];
+    } else {
+      throw new Error(`Cannot decode unrecognized sequence ${encodedByte} as hexadecimal`);
+    }
+  }
+  return out;
+}
+function toHex(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.byteLength; i++) {
+    out += SHORT_TO_HEX[bytes[i]];
+  }
+  return out;
+}
+var SHORT_TO_HEX, HEX_TO_SHORT;
+var init_hex_encoding = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/util-hex-encoding/hex-encoding.js"() {
+    SHORT_TO_HEX = {};
+    HEX_TO_SHORT = {};
+    for (let i = 0; i < 256; i++) {
+      let encodedByte = i.toString(16).toLowerCase();
+      if (encodedByte.length === 1) {
+        encodedByte = `0${encodedByte}`;
+      }
+      SHORT_TO_HEX[i] = encodedByte;
+      HEX_TO_SHORT[encodedByte] = i;
+    }
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/util-utf8/toUint8Array.js
+var toUint8Array;
+var init_toUint8Array = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/util-utf8/toUint8Array.js"() {
+    init_fromUtf8();
+    toUint8Array = (data) => {
+      if (data instanceof Uint8Array) {
+        return data;
+      }
+      if (typeof data === "string") {
+        return fromUtf83(data);
+      }
+      if (ArrayBuffer.isView(data)) {
+        return new Uint8Array(data.buffer, data.byteOffset, data.byteLength / Uint8Array.BYTES_PER_ELEMENT);
+      }
+      return new Uint8Array(data);
+    };
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/writeKey.js
+function writeKey(obj) {
+  Object.defineProperty(obj, "__proto__", { value: void 0, writable: true, enumerable: true, configurable: true });
+}
+var init_writeKey = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/writeKey.js"() {
+  }
+});
+
+// node_modules/@smithy/core/dist-es/submodules/serde/index.js
+import { getRandomValues } from "node:crypto";
+var Uint8ArrayBlobAdapter, _getRandomValues, v4;
+var init_serde = __esm({
+  "node_modules/@smithy/core/dist-es/submodules/serde/index.js"() {
+    init_fromBase64();
+    init_toBase64();
+    init_Uint8ArrayBlobAdapter();
+    init_fromUtf8();
+    init_toUtf8();
+    init_v4();
+    init_hex_encoding();
+    init_toUint8Array();
+    init_is_array_buffer();
+    init_transport();
+    init_writeKey();
+    Uint8ArrayBlobAdapter = class extends bindUint8ArrayBlobAdapter(toUtf8, fromUtf83, toBase64, fromBase642) {
+    };
+    _getRandomValues = getRandomValues;
+    v4 = bindV4(_getRandomValues);
+  }
+});
+
+// no-profile:blocked
+var require_blocked = __commonJS({
+  "no-profile:blocked"() {
+    throw new Error("AWS profiles are disabled");
+  }
+});
+
+// <stdin>
+init_sdk();
+
+// node_modules/@anthropic-ai/aws-sdk/core/error.mjs
+init_error();
+
+// node_modules/@anthropic-ai/aws-sdk/internal/utils/values.mjs
+var isArray2 = (val) => (isArray2 = Array.isArray, isArray2(val));
+var isReadonlyArray2 = isArray2;
+function hasOwn2(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+var CREDENTIAL_OPTIONS2 = ["apiKey", "authToken", "credentials", "config", "profile"];
+var rejectUnsupportedCredentials = (options, platform) => {
+  for (const name of CREDENTIAL_OPTIONS2) {
+    if (!platform.accepts.includes(name) && options[name] != null) {
+      throw new AnthropicError(platform.unsupportedOptionMessage(name));
+    }
+  }
+};
+
+// node_modules/@anthropic-ai/aws-sdk/internal/headers.mjs
+var brand_privateNullableHeaders2 = /* @__PURE__ */ Symbol.for("brand.privateNullableHeaders");
+function* iterateHeaders2(headers) {
+  if (!headers)
+    return;
+  if (brand_privateNullableHeaders2 in headers) {
+    const { values, nulls } = headers;
+    yield* values.entries();
+    for (const name of nulls) {
+      yield [name, null];
+    }
+    return;
+  }
+  let shouldClear = false;
+  let iter;
+  if (headers instanceof Headers) {
+    iter = headers.entries();
+  } else if (isReadonlyArray2(headers)) {
+    iter = headers;
+  } else {
+    shouldClear = true;
+    iter = Object.entries(headers ?? {});
+  }
+  for (let row of iter) {
+    const name = row[0];
+    if (typeof name !== "string")
+      throw new TypeError("expected header name to be a string");
+    const values = isReadonlyArray2(row[1]) ? row[1] : [row[1]];
+    let didClear = false;
+    for (const value of values) {
+      if (value === void 0)
+        continue;
+      if (shouldClear && !didClear) {
+        didClear = true;
+        yield [name, clearSentinel2];
+      }
+      yield [name, value];
+    }
+  }
+}
+var clearSentinel2 = /* @__PURE__ */ Symbol("clear");
+var APPEND_HEADERS2 = /* @__PURE__ */ new Set(["x-stainless-helper"]);
+var appendHeaderValue2 = (existing, addition) => {
+  const tokens = existing ? existing.split(",").map((t) => t.trim()).filter(Boolean) : [];
+  for (const tok of addition.split(",").map((t) => t.trim())) {
+    if (tok && !tokens.includes(tok))
+      tokens.push(tok);
+  }
+  return tokens.join(", ");
+};
+var buildHeaders2 = (newHeaders) => {
+  const targetHeaders = new Headers();
+  const nullHeaders = /* @__PURE__ */ new Set();
+  for (const headers of newHeaders) {
+    const seenHeaders = /* @__PURE__ */ new Set();
+    for (const [name, value] of iterateHeaders2(headers)) {
+      const lowerName = name.toLowerCase();
+      if (APPEND_HEADERS2.has(lowerName)) {
+        if (value === clearSentinel2)
+          continue;
+        if (value === null) {
+          targetHeaders.delete(name);
+          nullHeaders.add(lowerName);
+        } else {
+          targetHeaders.set(name, appendHeaderValue2(targetHeaders.get(name), value));
+          nullHeaders.delete(lowerName);
+        }
+        continue;
+      }
+      if (value === clearSentinel2 || !seenHeaders.has(lowerName)) {
+        targetHeaders.delete(name);
+        seenHeaders.add(lowerName);
+        if (value === clearSentinel2)
+          continue;
+      }
+      if (value === null) {
+        targetHeaders.delete(name);
+        nullHeaders.add(lowerName);
+      } else {
+        try {
+          targetHeaders.append(name, value);
+        } catch {
+          throw new TypeError(`The value of the \`${name}\` header contains a line break or another invalid character`);
+        }
+        nullHeaders.delete(lowerName);
+      }
+    }
+  }
+  return { [brand_privateNullableHeaders2]: true, values: targetHeaders, nulls: nullHeaders };
+};
+
+// node_modules/@anthropic-ai/aws-sdk/internal/utils/env.mjs
+var readEnv2 = (env) => {
+  if (typeof globalThis.process !== "undefined") {
+    return globalThis.process.env?.[env]?.trim() || void 0;
+  }
+  if (typeof globalThis.Deno !== "undefined") {
+    return globalThis.Deno.env?.get?.(env)?.trim() || void 0;
+  }
+  return void 0;
+};
+
+// node_modules/@anthropic-ai/aws-sdk/internal/utils/log.mjs
+var defaultLogLevel2 = "warn";
+var levelNumbers2 = {
+  off: 0,
+  error: 200,
+  warn: 300,
+  info: 400,
+  debug: 500
+};
+var parseLogLevel2 = (maybeLevel, sourceName, logger) => {
+  if (!maybeLevel) {
+    return void 0;
+  }
+  if (hasOwn2(levelNumbers2, maybeLevel)) {
+    return maybeLevel;
+  }
+  logger.warn(`${sourceName} was set to ${JSON.stringify(maybeLevel)}, expected one of ${JSON.stringify(Object.keys(levelNumbers2))}`);
+  return void 0;
+};
+function noop2() {
+}
+function makeLogFn2(fnLevel, logger, logLevel) {
+  if (!logger || levelNumbers2[fnLevel] > levelNumbers2[logLevel]) {
+    return noop2;
+  } else {
+    return logger[fnLevel].bind(logger);
+  }
+}
+var noopLogger2 = {
+  error: noop2,
+  warn: noop2,
+  info: noop2,
+  debug: noop2
+};
+var cachedLoggers2 = /* @__PURE__ */ new WeakMap();
+function filterLogger2(logger, logLevel) {
+  const cachedLogger = cachedLoggers2.get(logger);
+  if (cachedLogger && cachedLogger[0] === logLevel) {
+    return cachedLogger[1];
+  }
+  const levelLogger = {
+    error: makeLogFn2("error", logger, logLevel),
+    warn: makeLogFn2("warn", logger, logLevel),
+    info: makeLogFn2("info", logger, logLevel),
+    debug: makeLogFn2("debug", logger, logLevel)
+  };
+  cachedLoggers2.set(logger, [logLevel, levelLogger]);
+  return levelLogger;
+}
+function loggerFor2(client) {
+  const logger = client.logger;
+  const logLevel = client.logLevel ?? "off";
+  if (!logger) {
+    return noopLogger2;
+  }
+  return filterLogger2(logger, logLevel);
+}
+var lastEnvLevel2;
+var cachedDefaultLogger2;
+function defaultLogger2() {
+  const envLevel = readEnv2("ANTHROPIC_LOG");
+  if (!cachedDefaultLogger2 || envLevel !== lastEnvLevel2) {
+    lastEnvLevel2 = envLevel;
+    const logger = filterLogger2(console, defaultLogLevel2);
+    const level = parseLogLevel2(envLevel, "process.env['ANTHROPIC_LOG']", logger);
+    cachedDefaultLogger2 = filterLogger2(console, level ?? defaultLogLevel2);
+  }
+  return cachedDefaultLogger2;
+}
+
+// node_modules/@anthropic-ai/aws-sdk/client.mjs
+init_client();
+init_resources2();
+init_version();
+
+// node_modules/@anthropic-ai/aws-sdk/version.mjs
+var VERSION3 = "1.2.2";
+
+// node_modules/@smithy/node-config-provider/dist-es/index.js
+init_config2();
+
+// node_modules/@smithy/config-resolver/dist-es/index.js
+init_config2();
+
+// node_modules/tslib/tslib.es6.mjs
+function __awaiter(thisArg, _arguments, P, generator) {
+  function adopt(value) {
+    return value instanceof P ? value : new P(function(resolve) {
+      resolve(value);
+    });
+  }
+  return new (P || (P = Promise))(function(resolve, reject) {
+    function fulfilled(value) {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function rejected(value) {
+      try {
+        step(generator["throw"](value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function step(result) {
+      result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+    }
+    step((generator = generator.apply(thisArg, _arguments || [])).next());
+  });
+}
+function __generator(thisArg, body) {
+  var _ = { label: 0, sent: function() {
+    if (t[0] & 1) throw t[1];
+    return t[1];
+  }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+  return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() {
+    return this;
+  }), g;
+  function verb(n) {
+    return function(v) {
+      return step([n, v]);
+    };
+  }
+  function step(op) {
+    if (f) throw new TypeError("Generator is already executing.");
+    while (g && (g = 0, op[0] && (_ = 0)), _) try {
+      if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+      if (y = 0, t) op = [op[0] & 2, t.value];
+      switch (op[0]) {
+        case 0:
+        case 1:
+          t = op;
+          break;
+        case 4:
+          _.label++;
+          return { value: op[1], done: false };
+        case 5:
+          _.label++;
+          y = op[1];
+          op = [0];
+          continue;
+        case 7:
+          op = _.ops.pop();
+          _.trys.pop();
+          continue;
+        default:
+          if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
+            _ = 0;
+            continue;
+          }
+          if (op[0] === 3 && (!t || op[1] > t[0] && op[1] < t[3])) {
+            _.label = op[1];
+            break;
+          }
+          if (op[0] === 6 && _.label < t[1]) {
+            _.label = t[1];
+            t = op;
+            break;
+          }
+          if (t && _.label < t[2]) {
+            _.label = t[2];
+            _.ops.push(op);
+            break;
+          }
+          if (t[2]) _.ops.pop();
+          _.trys.pop();
+          continue;
+      }
+      op = body.call(thisArg, _);
+    } catch (e) {
+      op = [6, e];
+      y = 0;
+    } finally {
+      f = t = 0;
+    }
+    if (op[0] & 5) throw op[1];
+    return { value: op[0] ? op[1] : void 0, done: true };
+  }
+}
+
+// node_modules/@aws-crypto/sha256-js/build/module/constants.js
+var BLOCK_SIZE = 64;
+var DIGEST_LENGTH = 32;
+var KEY = new Uint32Array([
+  1116352408,
+  1899447441,
+  3049323471,
+  3921009573,
+  961987163,
+  1508970993,
+  2453635748,
+  2870763221,
+  3624381080,
+  310598401,
+  607225278,
+  1426881987,
+  1925078388,
+  2162078206,
+  2614888103,
+  3248222580,
+  3835390401,
+  4022224774,
+  264347078,
+  604807628,
+  770255983,
+  1249150122,
+  1555081692,
+  1996064986,
+  2554220882,
+  2821834349,
+  2952996808,
+  3210313671,
+  3336571891,
+  3584528711,
+  113926993,
+  338241895,
+  666307205,
+  773529912,
+  1294757372,
+  1396182291,
+  1695183700,
+  1986661051,
+  2177026350,
+  2456956037,
+  2730485921,
+  2820302411,
+  3259730800,
+  3345764771,
+  3516065817,
+  3600352804,
+  4094571909,
+  275423344,
+  430227734,
+  506948616,
+  659060556,
+  883997877,
+  958139571,
+  1322822218,
+  1537002063,
+  1747873779,
+  1955562222,
+  2024104815,
+  2227730452,
+  2361852424,
+  2428436474,
+  2756734187,
+  3204031479,
+  3329325298
+]);
+var INIT = [
+  1779033703,
+  3144134277,
+  1013904242,
+  2773480762,
+  1359893119,
+  2600822924,
+  528734635,
+  1541459225
+];
+var MAX_HASHABLE_LENGTH = Math.pow(2, 53) - 1;
+
+// node_modules/@aws-crypto/sha256-js/build/module/RawSha256.js
+var RawSha256 = (
+  /** @class */
+  (function() {
+    function RawSha2562() {
+      this.state = Int32Array.from(INIT);
+      this.temp = new Int32Array(64);
+      this.buffer = new Uint8Array(64);
+      this.bufferLength = 0;
+      this.bytesHashed = 0;
+      this.finished = false;
+    }
+    RawSha2562.prototype.update = function(data) {
+      if (this.finished) {
+        throw new Error("Attempted to update an already finished hash.");
+      }
+      var position = 0;
+      var byteLength = data.byteLength;
+      this.bytesHashed += byteLength;
+      if (this.bytesHashed * 8 > MAX_HASHABLE_LENGTH) {
+        throw new Error("Cannot hash more than 2^53 - 1 bits");
+      }
+      while (byteLength > 0) {
+        this.buffer[this.bufferLength++] = data[position++];
+        byteLength--;
+        if (this.bufferLength === BLOCK_SIZE) {
+          this.hashBuffer();
+          this.bufferLength = 0;
+        }
+      }
+    };
+    RawSha2562.prototype.digest = function() {
+      if (!this.finished) {
+        var bitsHashed = this.bytesHashed * 8;
+        var bufferView = new DataView(this.buffer.buffer, this.buffer.byteOffset, this.buffer.byteLength);
+        var undecoratedLength = this.bufferLength;
+        bufferView.setUint8(this.bufferLength++, 128);
+        if (undecoratedLength % BLOCK_SIZE >= BLOCK_SIZE - 8) {
+          for (var i = this.bufferLength; i < BLOCK_SIZE; i++) {
+            bufferView.setUint8(i, 0);
+          }
+          this.hashBuffer();
+          this.bufferLength = 0;
+        }
+        for (var i = this.bufferLength; i < BLOCK_SIZE - 8; i++) {
+          bufferView.setUint8(i, 0);
+        }
+        bufferView.setUint32(BLOCK_SIZE - 8, Math.floor(bitsHashed / 4294967296), true);
+        bufferView.setUint32(BLOCK_SIZE - 4, bitsHashed);
+        this.hashBuffer();
+        this.finished = true;
+      }
+      var out = new Uint8Array(DIGEST_LENGTH);
+      for (var i = 0; i < 8; i++) {
+        out[i * 4] = this.state[i] >>> 24 & 255;
+        out[i * 4 + 1] = this.state[i] >>> 16 & 255;
+        out[i * 4 + 2] = this.state[i] >>> 8 & 255;
+        out[i * 4 + 3] = this.state[i] >>> 0 & 255;
+      }
+      return out;
+    };
+    RawSha2562.prototype.hashBuffer = function() {
+      var _a2 = this, buffer2 = _a2.buffer, state = _a2.state;
+      var state0 = state[0], state1 = state[1], state2 = state[2], state3 = state[3], state4 = state[4], state5 = state[5], state6 = state[6], state7 = state[7];
+      for (var i = 0; i < BLOCK_SIZE; i++) {
+        if (i < 16) {
+          this.temp[i] = (buffer2[i * 4] & 255) << 24 | (buffer2[i * 4 + 1] & 255) << 16 | (buffer2[i * 4 + 2] & 255) << 8 | buffer2[i * 4 + 3] & 255;
+        } else {
+          var u = this.temp[i - 2];
+          var t1_1 = (u >>> 17 | u << 15) ^ (u >>> 19 | u << 13) ^ u >>> 10;
+          u = this.temp[i - 15];
+          var t2_1 = (u >>> 7 | u << 25) ^ (u >>> 18 | u << 14) ^ u >>> 3;
+          this.temp[i] = (t1_1 + this.temp[i - 7] | 0) + (t2_1 + this.temp[i - 16] | 0);
+        }
+        var t1 = (((state4 >>> 6 | state4 << 26) ^ (state4 >>> 11 | state4 << 21) ^ (state4 >>> 25 | state4 << 7)) + (state4 & state5 ^ ~state4 & state6) | 0) + (state7 + (KEY[i] + this.temp[i] | 0) | 0) | 0;
+        var t2 = ((state0 >>> 2 | state0 << 30) ^ (state0 >>> 13 | state0 << 19) ^ (state0 >>> 22 | state0 << 10)) + (state0 & state1 ^ state0 & state2 ^ state1 & state2) | 0;
+        state7 = state6;
+        state6 = state5;
+        state5 = state4;
+        state4 = state3 + t1 | 0;
+        state3 = state2;
+        state2 = state1;
+        state1 = state0;
+        state0 = t1 + t2 | 0;
+      }
+      state[0] += state0;
+      state[1] += state1;
+      state[2] += state2;
+      state[3] += state3;
+      state[4] += state4;
+      state[5] += state5;
+      state[6] += state6;
+      state[7] += state7;
+    };
+    return RawSha2562;
+  })()
+);
+
+// node_modules/@smithy/util-buffer-from/dist-es/index.js
+import { Buffer as Buffer2 } from "buffer";
+var fromString = (input, encoding) => {
+  if (typeof input !== "string") {
+    throw new TypeError(`The "input" argument must be of type string. Received type ${typeof input} (${input})`);
+  }
+  return encoding ? Buffer2.from(input, encoding) : Buffer2.from(input);
+};
+
+// node_modules/@smithy/util-utf8/dist-es/fromUtf8.js
+var fromUtf8 = (input) => {
+  const buf = fromString(input, "utf8");
+  return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength / Uint8Array.BYTES_PER_ELEMENT);
+};
+
+// node_modules/@aws-crypto/util/build/module/convertToBuffer.js
+var fromUtf82 = typeof Buffer !== "undefined" && Buffer.from ? function(input) {
+  return Buffer.from(input, "utf8");
+} : fromUtf8;
+function convertToBuffer(data) {
+  if (data instanceof Uint8Array)
+    return data;
+  if (typeof data === "string") {
+    return fromUtf82(data);
+  }
+  if (ArrayBuffer.isView(data)) {
+    return new Uint8Array(data.buffer, data.byteOffset, data.byteLength / Uint8Array.BYTES_PER_ELEMENT);
+  }
+  return new Uint8Array(data);
+}
+
+// node_modules/@aws-crypto/util/build/module/isEmptyData.js
+function isEmptyData(data) {
+  if (typeof data === "string") {
+    return data.length === 0;
+  }
+  return data.byteLength === 0;
+}
+
+// node_modules/@aws-crypto/sha256-js/build/module/jsSha256.js
+var Sha256 = (
+  /** @class */
+  (function() {
+    function Sha2562(secret) {
+      this.secret = secret;
+      this.hash = new RawSha256();
+      this.reset();
+    }
+    Sha2562.prototype.update = function(toHash) {
+      if (isEmptyData(toHash) || this.error) {
+        return;
+      }
+      try {
+        this.hash.update(convertToBuffer(toHash));
+      } catch (e) {
+        this.error = e;
+      }
+    };
+    Sha2562.prototype.digestSync = function() {
+      if (this.error) {
+        throw this.error;
+      }
+      if (this.outer) {
+        if (!this.outer.finished) {
+          this.outer.update(this.hash.digest());
+        }
+        return this.outer.digest();
+      }
+      return this.hash.digest();
+    };
+    Sha2562.prototype.digest = function() {
+      return __awaiter(this, void 0, void 0, function() {
+        return __generator(this, function(_a2) {
+          return [2, this.digestSync()];
+        });
+      });
+    };
+    Sha2562.prototype.reset = function() {
+      this.hash = new RawSha256();
+      if (this.secret) {
+        this.outer = new RawSha256();
+        var inner = bufferFromSecret(this.secret);
+        var outer = new Uint8Array(BLOCK_SIZE);
+        outer.set(inner);
+        for (var i = 0; i < BLOCK_SIZE; i++) {
+          inner[i] ^= 54;
+          outer[i] ^= 92;
+        }
+        this.hash.update(inner);
+        this.outer.update(outer);
+        for (var i = 0; i < inner.byteLength; i++) {
+          inner[i] = 0;
+        }
+      }
+    };
+    return Sha2562;
+  })()
+);
+function bufferFromSecret(secret) {
+  var input = convertToBuffer(secret);
+  if (input.byteLength > BLOCK_SIZE) {
+    var bufferHash = new RawSha256();
+    bufferHash.update(input);
+    input = bufferHash.digest();
+  }
+  var buffer2 = new Uint8Array(BLOCK_SIZE);
+  buffer2.set(input);
+  return buffer2;
+}
+
+// node_modules/@smithy/core/dist-es/submodules/protocols/index.js
+init_transport();
+init_transport();
+
+// node_modules/@smithy/core/dist-es/submodules/protocols/util-uri-escape/escape-uri.js
+var escapeUri = (uri) => encodeURIComponent(uri).replace(/[!'()*]/g, hexEncode);
+var hexEncode = (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`;
+
+// node_modules/@smithy/core/dist-es/submodules/protocols/querystring-builder/buildQueryString.js
+function buildQueryString(query) {
+  const parts = [];
+  for (let key of Object.keys(query).sort()) {
+    const value = query[key];
+    key = escapeUri(key);
+    if (Array.isArray(value)) {
+      for (let i = 0, iLen = value.length; i < iLen; i++) {
+        parts.push(`${key}=${escapeUri(value[i])}`);
+      }
+    } else {
+      let qsEntry = key;
+      if (value || typeof value === "string") {
+        qsEntry += `=${escapeUri(value)}`;
+      }
+      parts.push(qsEntry);
+    }
+  }
+  return parts.join("&");
+}
+
+// node_modules/@smithy/fetch-http-handler/dist-es/create-request.js
+function createRequest(url, requestOptions) {
+  return new Request(url, requestOptions);
+}
+
+// node_modules/@smithy/fetch-http-handler/dist-es/request-timeout.js
+function requestTimeout(timeoutInMs = 0) {
+  let timeoutId;
+  const promise = new Promise((resolve, reject) => {
+    if (timeoutInMs) {
+      timeoutId = setTimeout(() => {
+        const timeoutError = new Error(`Request did not complete within ${timeoutInMs} ms`);
+        timeoutError.name = "TimeoutError";
+        reject(timeoutError);
+      }, timeoutInMs);
+    }
+  });
+  return { promise, cancel: () => clearTimeout(timeoutId) };
+}
+
+// node_modules/@smithy/fetch-http-handler/dist-es/fetch-http-handler.js
+var keepAliveSupport = {
+  supported: void 0
+};
+var FetchHttpHandler = class _FetchHttpHandler {
+  config;
+  configProvider;
+  static create(instanceOrOptions) {
+    if (typeof instanceOrOptions?.handle === "function") {
+      return instanceOrOptions;
+    }
+    return new _FetchHttpHandler(instanceOrOptions);
+  }
+  constructor(options) {
+    if (typeof options === "function") {
+      this.configProvider = options().then((opts) => opts || {});
+    } else {
+      this.config = options ?? {};
+      this.configProvider = Promise.resolve(this.config);
+    }
+    if (keepAliveSupport.supported === void 0) {
+      keepAliveSupport.supported = Boolean(typeof Request !== "undefined" && "keepalive" in createRequest("https://[::1]"));
+    }
+  }
+  destroy() {
+  }
+  async handle(request, { abortSignal, requestTimeout: requestTimeout2 } = {}) {
+    if (!this.config) {
+      this.config = await this.configProvider;
+    }
+    const requestTimeoutInMs = requestTimeout2 ?? this.config.requestTimeout;
+    const keepAlive = this.config.keepAlive === true;
+    const credentials = this.config.credentials;
+    const fetchFn = this.config.customFetch ?? fetch;
+    if (abortSignal?.aborted) {
+      const abortError = buildAbortError(abortSignal);
+      return Promise.reject(abortError);
+    }
+    let path3 = request.path;
+    const queryString = buildQueryString(request.query || {});
+    if (queryString) {
+      path3 += `?${queryString}`;
+    }
+    if (request.fragment) {
+      path3 += `#${request.fragment}`;
+    }
+    let auth = "";
+    if (request.username != null || request.password != null) {
+      const username = request.username ?? "";
+      const password = request.password ?? "";
+      auth = `${username}:${password}@`;
+    }
+    const { port, method } = request;
+    const url = `${request.protocol}//${auth}${request.hostname}${port ? `:${port}` : ""}${path3}`;
+    const body = method === "GET" || method === "HEAD" ? void 0 : request.body;
+    const requestOptions = {
+      body,
+      headers: new Headers(request.headers),
+      method,
+      credentials
+    };
+    if (this.config?.cache) {
+      requestOptions.cache = this.config.cache;
+    }
+    if (body) {
+      requestOptions.duplex = "half";
+    }
+    if (typeof AbortController !== "undefined") {
+      requestOptions.signal = abortSignal;
+    }
+    if (keepAliveSupport.supported) {
+      requestOptions.keepalive = keepAlive;
+    }
+    if (typeof this.config.requestInit === "function") {
+      Object.assign(requestOptions, this.config.requestInit(request));
+    }
+    let removeSignalEventListener = () => {
+    };
+    const timeout = requestTimeout(requestTimeoutInMs);
+    const fetchRequest = createRequest(url, requestOptions);
+    const raceOfPromises = [
+      fetchFn(fetchRequest).then((response) => {
+        const fetchHeaders = response.headers;
+        const transformedHeaders = {};
+        for (const pair of fetchHeaders.entries()) {
+          transformedHeaders[pair[0]] = pair[1];
+        }
+        const hasReadableStream = response.body != void 0;
+        if (!hasReadableStream) {
+          return response.blob().then((body2) => ({
+            response: new HttpResponse({
+              headers: transformedHeaders,
+              reason: response.statusText,
+              statusCode: response.status,
+              body: body2
+            })
+          }));
+        }
+        return {
+          response: new HttpResponse({
+            headers: transformedHeaders,
+            reason: response.statusText,
+            statusCode: response.status,
+            body: response.body
+          })
+        };
+      }),
+      timeout.promise
+    ];
+    if (abortSignal) {
+      raceOfPromises.push(new Promise((resolve, reject) => {
+        const onAbort = () => {
+          const abortError = buildAbortError(abortSignal);
+          reject(abortError);
+        };
+        if (typeof abortSignal.addEventListener === "function") {
+          const signal = abortSignal;
+          signal.addEventListener("abort", onAbort, { once: true });
+          removeSignalEventListener = () => signal.removeEventListener("abort", onAbort);
+        } else {
+          abortSignal.onabort = onAbort;
+        }
+      }));
+    }
+    return Promise.race(raceOfPromises).finally(() => {
+      timeout.cancel();
+      removeSignalEventListener();
+    });
+  }
+  updateHttpClientConfig(key, value) {
+    this.config = void 0;
+    this.configProvider = this.configProvider.then((config) => {
+      config[key] = value;
+      return config;
+    });
+  }
+  httpHandlerConfigs() {
+    return this.config ?? {};
+  }
+};
+function buildAbortError(abortSignal) {
+  const reason = abortSignal && typeof abortSignal === "object" && "reason" in abortSignal ? abortSignal.reason : void 0;
+  if (reason) {
+    if (reason instanceof Error) {
+      const abortError3 = new Error("Request aborted");
+      abortError3.name = "AbortError";
+      abortError3.cause = reason;
+      return abortError3;
+    }
+    const abortError2 = new Error(String(reason));
+    abortError2.name = "AbortError";
+    return abortError2;
+  }
+  const abortError = new Error("Request aborted");
+  abortError.name = "AbortError";
+  return abortError;
+}
+
+// node_modules/@smithy/signature-v4/dist-es/SignatureV4.js
+init_serde();
+
+// node_modules/@smithy/signature-v4/dist-es/HeaderFormatter.js
+init_serde();
+init_serde();
+var HeaderFormatter = class {
+  format(headers) {
+    const chunks = [];
+    for (const headerName in headers) {
+      if (!hasOwn3(headers, headerName)) {
+        continue;
+      }
+      const bytes = fromUtf83(headerName);
+      chunks.push(Uint8Array.from([bytes.byteLength]), bytes, this.formatHeaderValue(headers[headerName]));
+    }
+    const out = new Uint8Array(chunks.reduce((carry, bytes) => carry + bytes.byteLength, 0));
+    let position = 0;
+    for (const chunk of chunks) {
+      out.set(chunk, position);
+      position += chunk.byteLength;
+    }
+    return out;
+  }
+  formatHeaderValue(header) {
+    switch (header.type) {
+      case "boolean":
+        return Uint8Array.from([header.value ? 0 : 1]);
+      case "byte":
+        return Uint8Array.from([2, header.value]);
+      case "short":
+        const shortView = new DataView(new ArrayBuffer(3));
+        shortView.setUint8(0, 3);
+        shortView.setInt16(1, header.value, false);
+        return new Uint8Array(shortView.buffer);
+      case "integer":
+        const intView = new DataView(new ArrayBuffer(5));
+        intView.setUint8(0, 4);
+        intView.setInt32(1, header.value, false);
+        return new Uint8Array(intView.buffer);
+      case "long":
+        const longBytes = new Uint8Array(9);
+        longBytes[0] = 5;
+        longBytes.set(header.value.bytes, 1);
+        return longBytes;
+      case "binary":
+        const binView = new DataView(new ArrayBuffer(3 + header.value.byteLength));
+        binView.setUint8(0, 6);
+        binView.setUint16(1, header.value.byteLength, false);
+        const binBytes = new Uint8Array(binView.buffer);
+        binBytes.set(header.value, 3);
+        return binBytes;
+      case "string":
+        const utf8Bytes = fromUtf83(header.value);
+        const strView = new DataView(new ArrayBuffer(3 + utf8Bytes.byteLength));
+        strView.setUint8(0, 7);
+        strView.setUint16(1, utf8Bytes.byteLength, false);
+        const strBytes = new Uint8Array(strView.buffer);
+        strBytes.set(utf8Bytes, 3);
+        return strBytes;
+      case "timestamp":
+        const tsBytes = new Uint8Array(9);
+        tsBytes[0] = 8;
+        tsBytes.set(Int64.fromNumber(header.value.valueOf()).bytes, 1);
+        return tsBytes;
+      case "uuid":
+        if (!UUID_PATTERN.test(header.value)) {
+          throw new Error(`Invalid UUID received: ${header.value}`);
+        }
+        const uuidBytes = new Uint8Array(17);
+        uuidBytes[0] = 9;
+        uuidBytes.set(fromHex(header.value.replace(/-/g, "")), 1);
+        return uuidBytes;
+    }
+  }
+};
+var HEADER_VALUE_TYPE;
+(function(HEADER_VALUE_TYPE2) {
+  HEADER_VALUE_TYPE2[HEADER_VALUE_TYPE2["boolTrue"] = 0] = "boolTrue";
+  HEADER_VALUE_TYPE2[HEADER_VALUE_TYPE2["boolFalse"] = 1] = "boolFalse";
+  HEADER_VALUE_TYPE2[HEADER_VALUE_TYPE2["byte"] = 2] = "byte";
+  HEADER_VALUE_TYPE2[HEADER_VALUE_TYPE2["short"] = 3] = "short";
+  HEADER_VALUE_TYPE2[HEADER_VALUE_TYPE2["integer"] = 4] = "integer";
+  HEADER_VALUE_TYPE2[HEADER_VALUE_TYPE2["long"] = 5] = "long";
+  HEADER_VALUE_TYPE2[HEADER_VALUE_TYPE2["byteArray"] = 6] = "byteArray";
+  HEADER_VALUE_TYPE2[HEADER_VALUE_TYPE2["string"] = 7] = "string";
+  HEADER_VALUE_TYPE2[HEADER_VALUE_TYPE2["timestamp"] = 8] = "timestamp";
+  HEADER_VALUE_TYPE2[HEADER_VALUE_TYPE2["uuid"] = 9] = "uuid";
+})(HEADER_VALUE_TYPE || (HEADER_VALUE_TYPE = {}));
+var UUID_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+var Int64 = class _Int64 {
+  bytes;
+  constructor(bytes) {
+    this.bytes = bytes;
+    if (bytes.byteLength !== 8) {
+      throw new Error("Int64 buffers must be exactly 8 bytes");
+    }
+  }
+  static fromNumber(number) {
+    if (number > 9223372036854776e3 || number < -9223372036854776e3) {
+      throw new Error(`${number} is too large (or, if negative, too small) to represent as an Int64`);
+    }
+    const bytes = new Uint8Array(8);
+    for (let i = 7, remaining = Math.abs(Math.round(number)); i > -1 && remaining > 0; i--, remaining /= 256) {
+      bytes[i] = remaining;
+    }
+    if (number < 0) {
+      negate(bytes);
+    }
+    return new _Int64(bytes);
+  }
+  valueOf() {
+    const bytes = this.bytes.slice(0);
+    const negative = bytes[0] & 128;
+    if (negative) {
+      negate(bytes);
+    }
+    return parseInt(toHex(bytes), 16) * (negative ? -1 : 1);
+  }
+  toString() {
+    return String(this.valueOf());
+  }
+};
+function negate(bytes) {
+  for (let i = 0; i < 8; i++) {
+    bytes[i] ^= 255;
+  }
+  for (let i = 7; i > -1; i--) {
+    bytes[i]++;
+    if (bytes[i] !== 0) {
+      break;
+    }
+  }
+}
+
+// node_modules/@smithy/signature-v4/dist-es/SignatureV4Base.js
+init_client2();
+init_serde();
+
+// node_modules/@smithy/signature-v4/dist-es/getCanonicalQuery.js
+init_serde();
+
+// node_modules/@smithy/signature-v4/dist-es/constants.js
+var ALGORITHM_QUERY_PARAM = "X-Amz-Algorithm";
+var CREDENTIAL_QUERY_PARAM = "X-Amz-Credential";
+var AMZ_DATE_QUERY_PARAM = "X-Amz-Date";
+var SIGNED_HEADERS_QUERY_PARAM = "X-Amz-SignedHeaders";
+var EXPIRES_QUERY_PARAM = "X-Amz-Expires";
+var SIGNATURE_QUERY_PARAM = "X-Amz-Signature";
+var TOKEN_QUERY_PARAM = "X-Amz-Security-Token";
+var AUTH_HEADER = "authorization";
+var AMZ_DATE_HEADER = AMZ_DATE_QUERY_PARAM.toLowerCase();
+var DATE_HEADER = "date";
+var GENERATED_HEADERS = [AUTH_HEADER, AMZ_DATE_HEADER, DATE_HEADER];
+var SIGNATURE_HEADER = SIGNATURE_QUERY_PARAM.toLowerCase();
+var SHA256_HEADER = "x-amz-content-sha256";
+var TOKEN_HEADER = TOKEN_QUERY_PARAM.toLowerCase();
+var ALWAYS_UNSIGNABLE_HEADERS = {
+  authorization: true,
+  "cache-control": true,
+  connection: true,
+  expect: true,
+  from: true,
+  "keep-alive": true,
+  "max-forwards": true,
+  pragma: true,
+  referer: true,
+  te: true,
+  trailer: true,
+  "transfer-encoding": true,
+  upgrade: true,
+  "user-agent": true,
+  "x-amzn-trace-id": true
+};
+var PROXY_HEADER_PATTERN = /^proxy-/;
+var SEC_HEADER_PATTERN = /^sec-/;
+var ALGORITHM_IDENTIFIER = "AWS4-HMAC-SHA256";
+var EVENT_ALGORITHM_IDENTIFIER = "AWS4-HMAC-SHA256-PAYLOAD";
+var UNSIGNED_PAYLOAD = "UNSIGNED-PAYLOAD";
+var MAX_CACHE_SIZE = 50;
+var KEY_TYPE_IDENTIFIER = "aws4_request";
+var MAX_PRESIGNED_TTL = 60 * 60 * 24 * 7;
+
+// node_modules/@smithy/signature-v4/dist-es/getCanonicalQuery.js
+var getCanonicalQuery = ({ query = {} }) => {
+  const keys = [];
+  const serialized = {};
+  for (const key in query) {
+    if (!hasOwn3(query, key)) {
+      continue;
+    }
+    if (key.toLowerCase() === SIGNATURE_HEADER) {
+      continue;
+    }
+    const encodedKey = escapeUri(key);
+    keys.push(encodedKey);
+    if (encodedKey === "__proto__") {
+      writeKey(serialized);
+    }
+    const value = query[key];
+    if (typeof value === "string") {
+      serialized[encodedKey] = `${encodedKey}=${escapeUri(value)}`;
+    } else if (Array.isArray(value)) {
+      serialized[encodedKey] = value.slice(0).reduce((encoded, value2) => encoded.concat([`${encodedKey}=${escapeUri(value2)}`]), []).sort().join("&");
+    }
+  }
+  return keys.sort().map((key) => serialized[key]).filter((serialized2) => serialized2).join("&");
+};
+
+// node_modules/@smithy/signature-v4/dist-es/utilDate.js
+var iso8601 = (time) => toDate(time).toISOString().replace(/\.\d{3}Z$/, "Z");
+var toDate = (time) => {
+  if (typeof time === "number") {
+    return new Date(time * 1e3);
+  }
+  if (typeof time === "string") {
+    if (Number(time)) {
+      return new Date(Number(time) * 1e3);
+    }
+    return new Date(time);
+  }
+  return time;
+};
+
+// node_modules/@smithy/signature-v4/dist-es/SignatureV4Base.js
+var SignatureV4Base = class {
+  service;
+  regionProvider;
+  credentialProvider;
+  sha256;
+  uriEscapePath;
+  applyChecksum;
+  constructor({ applyChecksum, credentials, region, service, sha256: sha2562, uriEscapePath = true }) {
+    this.service = service;
+    this.sha256 = sha2562;
+    this.uriEscapePath = uriEscapePath;
+    this.applyChecksum = typeof applyChecksum === "boolean" ? applyChecksum : true;
+    this.regionProvider = normalizeProvider(region);
+    this.credentialProvider = normalizeProvider(credentials);
+  }
+  createCanonicalRequest(request, canonicalHeaders, payloadHash) {
+    const sortedHeaders = Object.keys(canonicalHeaders).sort();
+    return `${request.method}
+${this.getCanonicalPath(request)}
+${getCanonicalQuery(request)}
+${sortedHeaders.map((name) => `${name}:${canonicalHeaders[name]}`).join("\n")}
+
+${sortedHeaders.join(";")}
+${payloadHash}`;
+  }
+  async createStringToSign(longDate, credentialScope, canonicalRequest, algorithmIdentifier) {
+    const hash = new this.sha256();
+    hash.update(toUint8Array(canonicalRequest));
+    const hashedRequest = await hash.digest();
+    return `${algorithmIdentifier}
+${longDate}
+${credentialScope}
+${toHex(hashedRequest)}`;
+  }
+  getCanonicalPath({ path: path3 }) {
+    if (this.uriEscapePath) {
+      const normalizedPathSegments = [];
+      for (const pathSegment of path3.split("/")) {
+        if (pathSegment?.length === 0) {
+          continue;
+        }
+        if (pathSegment === ".") {
+          continue;
+        }
+        if (pathSegment === "..") {
+          normalizedPathSegments.pop();
+        } else {
+          normalizedPathSegments.push(pathSegment);
+        }
+      }
+      const normalizedPath = `${path3?.startsWith("/") ? "/" : ""}${normalizedPathSegments.join("/")}${normalizedPathSegments.length > 0 && path3?.endsWith("/") ? "/" : ""}`;
+      const doubleEncoded = escapeUri(normalizedPath);
+      return doubleEncoded.replace(/%2F/g, "/");
+    }
+    return path3;
+  }
+  validateResolvedCredentials(credentials) {
+    if (typeof credentials !== "object" || typeof credentials.accessKeyId !== "string" || typeof credentials.secretAccessKey !== "string") {
+      throw new Error("Resolved credential object is not valid");
+    }
+  }
+  formatDate(now) {
+    const longDate = iso8601(now).replace(/[-:]/g, "");
+    return {
+      longDate,
+      shortDate: longDate.slice(0, 8)
+    };
+  }
+  getCanonicalHeaderList(headers) {
+    return Object.keys(headers).sort().join(";");
+  }
+};
+
+// node_modules/@smithy/signature-v4/dist-es/credentialDerivation.js
+init_serde();
+var signingKeyCache = {};
+var cacheQueue = [];
+var createScope = (shortDate, region, service) => `${shortDate}/${region}/${service}/${KEY_TYPE_IDENTIFIER}`;
+var getSigningKey = async (sha256Constructor, credentials, shortDate, region, service) => {
+  const credsHash = await hmac(sha256Constructor, credentials.secretAccessKey, credentials.accessKeyId);
+  const cacheKey = `${shortDate}:${region}:${service}:${toHex(credsHash)}:${credentials.sessionToken}`;
+  if (cacheKey in signingKeyCache) {
+    return signingKeyCache[cacheKey];
+  }
+  cacheQueue.push(cacheKey);
+  while (cacheQueue.length > MAX_CACHE_SIZE) {
+    delete signingKeyCache[cacheQueue.shift()];
+  }
+  let key = `AWS4${credentials.secretAccessKey}`;
+  for (const signable of [shortDate, region, service, KEY_TYPE_IDENTIFIER]) {
+    key = await hmac(sha256Constructor, key, signable);
+  }
+  return signingKeyCache[cacheKey] = key;
+};
+var hmac = (ctor, secret, data) => {
+  const hash = new ctor(secret);
+  hash.update(toUint8Array(data));
+  return hash.digest();
+};
+
+// node_modules/@smithy/signature-v4/dist-es/getCanonicalHeaders.js
+init_serde();
+var getCanonicalHeaders = ({ headers }, unsignableHeaders, signableHeaders) => {
+  const canonical = {};
+  for (const headerName of Object.keys(headers).sort()) {
+    if (headers[headerName] == void 0) {
+      continue;
+    }
+    const canonicalHeaderName = headerName.toLowerCase();
+    if (hasOwn3(ALWAYS_UNSIGNABLE_HEADERS, canonicalHeaderName) || unsignableHeaders?.has(canonicalHeaderName) || PROXY_HEADER_PATTERN.test(canonicalHeaderName) || SEC_HEADER_PATTERN.test(canonicalHeaderName)) {
+      if (!signableHeaders || signableHeaders && !signableHeaders.has(canonicalHeaderName)) {
+        continue;
+      }
+    }
+    if (canonicalHeaderName === "__proto__") {
+      writeKey(canonical);
+    }
+    canonical[canonicalHeaderName] = headers[headerName].replace(/[\r\n]/g, " ").replace(/[ \t]+/g, " ").replace(/^ | $/g, "");
+  }
+  return canonical;
+};
+
+// node_modules/@smithy/signature-v4/dist-es/getPayloadHash.js
+init_serde();
+init_serde();
+var getPayloadHash = async ({ headers, body }, hashConstructor) => {
+  for (const headerName in headers) {
+    if (!hasOwn3(headers, headerName)) {
+      continue;
+    }
+    if (headerName.toLowerCase() === SHA256_HEADER) {
+      return headers[headerName];
+    }
+  }
+  if (body == void 0) {
+    return "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+  } else if (typeof body === "string" || ArrayBuffer.isView(body) || isArrayBuffer2(body)) {
+    const hashCtor = new hashConstructor();
+    hashCtor.update(toUint8Array(body));
+    return toHex(await hashCtor.digest());
+  }
+  return UNSIGNED_PAYLOAD;
+};
+
+// node_modules/@smithy/signature-v4/dist-es/headerUtil.js
+init_serde();
+var hasHeader = (soughtHeader, headers) => {
+  soughtHeader = soughtHeader.toLowerCase();
+  for (const headerName in headers) {
+    if (!hasOwn3(headers, headerName)) {
+      continue;
+    }
+    if (soughtHeader === headerName.toLowerCase()) {
+      return true;
+    }
+  }
+  return false;
+};
+
+// node_modules/@smithy/signature-v4/dist-es/moveHeadersToQuery.js
+init_serde();
+var moveHeadersToQuery = (request, options = {}) => {
+  const { headers, query = {} } = HttpRequest.clone(request);
+  for (const name in headers) {
+    if (!hasOwn3(headers, name)) {
+      continue;
+    }
+    const lname = name.toLowerCase();
+    if (lname.slice(0, 6) === "x-amz-" && !options.unhoistableHeaders?.has(lname) || options.hoistableHeaders?.has(lname)) {
+      query[name] = headers[name];
+      delete headers[name];
+    }
+  }
+  return {
+    ...request,
+    headers,
+    query
+  };
+};
+
+// node_modules/@smithy/signature-v4/dist-es/prepareRequest.js
+init_serde();
+var prepareRequest = (request) => {
+  request = HttpRequest.clone(request);
+  for (const headerName in request.headers) {
+    if (!hasOwn3(request.headers, headerName)) {
+      continue;
+    }
+    if (GENERATED_HEADERS.indexOf(headerName.toLowerCase()) > -1) {
+      delete request.headers[headerName];
+    }
+  }
+  return request;
+};
+
+// node_modules/@smithy/signature-v4/dist-es/SignatureV4.js
+var SignatureV4 = class extends SignatureV4Base {
+  headerFormatter = new HeaderFormatter();
+  constructor({ applyChecksum, credentials, region, service, sha256: sha2562, uriEscapePath = true }) {
+    super({
+      applyChecksum,
+      credentials,
+      region,
+      service,
+      sha256: sha2562,
+      uriEscapePath
+    });
+  }
+  async presign(originalRequest, options = {}) {
+    const { signingDate = /* @__PURE__ */ new Date(), expiresIn = 3600, unsignableHeaders, unhoistableHeaders, signableHeaders, hoistableHeaders, signingRegion, signingService } = options;
+    const credentials = await this.credentialProvider();
+    this.validateResolvedCredentials(credentials);
+    const region = signingRegion ?? await this.regionProvider();
+    const { longDate, shortDate } = this.formatDate(signingDate);
+    if (expiresIn > MAX_PRESIGNED_TTL) {
+      return Promise.reject("Signature version 4 presigned URLs must have an expiration date less than one week in the future");
+    }
+    const scope = createScope(shortDate, region, signingService ?? this.service);
+    const request = moveHeadersToQuery(prepareRequest(originalRequest), { unhoistableHeaders, hoistableHeaders });
+    if (credentials.sessionToken) {
+      request.query[TOKEN_QUERY_PARAM] = credentials.sessionToken;
+    }
+    request.query[ALGORITHM_QUERY_PARAM] = ALGORITHM_IDENTIFIER;
+    request.query[CREDENTIAL_QUERY_PARAM] = `${credentials.accessKeyId}/${scope}`;
+    request.query[AMZ_DATE_QUERY_PARAM] = longDate;
+    request.query[EXPIRES_QUERY_PARAM] = expiresIn.toString(10);
+    const canonicalHeaders = getCanonicalHeaders(request, unsignableHeaders, signableHeaders);
+    request.query[SIGNED_HEADERS_QUERY_PARAM] = this.getCanonicalHeaderList(canonicalHeaders);
+    request.query[SIGNATURE_QUERY_PARAM] = await this.getSignature(longDate, scope, this.getSigningKey(credentials, region, shortDate, signingService), this.createCanonicalRequest(request, canonicalHeaders, await getPayloadHash(originalRequest, this.sha256)));
+    return request;
+  }
+  async sign(toSign, options) {
+    if (typeof toSign === "string") {
+      return this.signString(toSign, options);
+    } else if (toSign.headers && toSign.payload) {
+      return this.signEvent(toSign, options);
+    } else if (toSign.message) {
+      return this.signMessage(toSign, options);
+    } else {
+      return this.signRequest(toSign, options);
+    }
+  }
+  async signEvent({ headers, payload }, { signingDate = /* @__PURE__ */ new Date(), priorSignature, signingRegion, signingService, eventStreamCredentials }) {
+    const region = signingRegion ?? await this.regionProvider();
+    const { shortDate, longDate } = this.formatDate(signingDate);
+    const scope = createScope(shortDate, region, signingService ?? this.service);
+    const hashedPayload = await getPayloadHash({ headers: {}, body: payload }, this.sha256);
+    const hash = new this.sha256();
+    hash.update(headers);
+    const hashedHeaders = toHex(await hash.digest());
+    const stringToSign = [
+      EVENT_ALGORITHM_IDENTIFIER,
+      longDate,
+      scope,
+      priorSignature,
+      hashedHeaders,
+      hashedPayload
+    ].join("\n");
+    return this.signString(stringToSign, {
+      signingDate,
+      signingRegion: region,
+      signingService,
+      eventStreamCredentials
+    });
+  }
+  async signMessage(signableMessage, { signingDate = /* @__PURE__ */ new Date(), signingRegion, signingService, eventStreamCredentials }) {
+    const promise = this.signEvent({
+      headers: this.headerFormatter.format(signableMessage.message.headers),
+      payload: signableMessage.message.body
+    }, {
+      signingDate,
+      signingRegion,
+      signingService,
+      priorSignature: signableMessage.priorSignature,
+      eventStreamCredentials
+    });
+    return promise.then((signature) => {
+      return { message: signableMessage.message, signature };
+    });
+  }
+  async signString(stringToSign, { signingDate = /* @__PURE__ */ new Date(), signingRegion, signingService, eventStreamCredentials } = {}) {
+    const credentials = eventStreamCredentials ?? await this.credentialProvider();
+    this.validateResolvedCredentials(credentials);
+    const region = signingRegion ?? await this.regionProvider();
+    const { shortDate } = this.formatDate(signingDate);
+    const hash = new this.sha256(await this.getSigningKey(credentials, region, shortDate, signingService));
+    hash.update(toUint8Array(stringToSign));
+    return toHex(await hash.digest());
+  }
+  async signRequest(requestToSign, { signingDate = /* @__PURE__ */ new Date(), signableHeaders, unsignableHeaders, signingRegion, signingService } = {}) {
+    const credentials = await this.credentialProvider();
+    this.validateResolvedCredentials(credentials);
+    const region = signingRegion ?? await this.regionProvider();
+    const request = prepareRequest(requestToSign);
+    const { longDate, shortDate } = this.formatDate(signingDate);
+    const scope = createScope(shortDate, region, signingService ?? this.service);
+    request.headers[AMZ_DATE_HEADER] = longDate;
+    if (credentials.sessionToken) {
+      request.headers[TOKEN_HEADER] = credentials.sessionToken;
+    }
+    const payloadHash = await getPayloadHash(request, this.sha256);
+    if (!hasHeader(SHA256_HEADER, request.headers) && this.applyChecksum) {
+      request.headers[SHA256_HEADER] = payloadHash;
+    }
+    const canonicalHeaders = getCanonicalHeaders(request, unsignableHeaders, signableHeaders);
+    const signature = await this.getSignature(longDate, scope, this.getSigningKey(credentials, region, shortDate, signingService), this.createCanonicalRequest(request, canonicalHeaders, payloadHash));
+    request.headers[AUTH_HEADER] = `${ALGORITHM_IDENTIFIER} Credential=${credentials.accessKeyId}/${scope}, SignedHeaders=${this.getCanonicalHeaderList(canonicalHeaders)}, Signature=${signature}`;
+    return request;
+  }
+  async getSignature(longDate, credentialScope, keyPromise, canonicalRequest) {
+    const stringToSign = await this.createStringToSign(longDate, credentialScope, canonicalRequest, ALGORITHM_IDENTIFIER);
+    const hash = new this.sha256(await keyPromise);
+    hash.update(toUint8Array(stringToSign));
+    return toHex(await hash.digest());
+  }
+  getSigningKey(credentials, region, shortDate, service) {
+    return getSigningKey(this.sha256, credentials, shortDate, region, service || this.service);
+  }
+};
+
+// node_modules/@anthropic-ai/aws-sdk/core/auth.mjs
+import assert from "assert";
+
+// node_modules/@anthropic-ai/aws-sdk/internal/errors.mjs
+var castToError2 = (err) => {
+  if (err instanceof Error)
+    return err;
+  if (typeof err === "object" && err !== null) {
+    try {
+      const tag = Object.prototype.toString.call(err);
+      if (tag === "[object Error]" || tag === "[object DOMException]") {
+        const error = new Error(err.message, err.cause ? { cause: err.cause } : {});
+        if (err.stack)
+          error.stack = err.stack;
+        if (err.cause && !error.cause)
+          error.cause = err.cause;
+        if (err.name)
+          error.name = err.name;
+        return error;
+      }
+    } catch {
+    }
+    try {
+      return new Error(JSON.stringify(err));
+    } catch {
+    }
+  }
+  return new Error(err);
+};
+
+// node_modules/@anthropic-ai/aws-sdk/internal/tracing.mjs
+init_dist();
+
+// node_modules/@anthropic-ai/aws-sdk/core/streaming.mjs
+init_streaming();
+
+// node_modules/@anthropic-ai/aws-sdk/internal/tracing.mjs
+function propagator2() {
+  return registered2()?.propagation ?? propagation;
+}
+function registered2() {
+  return Reflect.get(globalThis, /* @__PURE__ */ Symbol.for("opentelemetry.js.api.1"));
+}
+
+// node_modules/@anthropic-ai/aws-sdk/internal/trace-headers.mjs
+function traceHeaderNames2() {
+  const names = /* @__PURE__ */ new Set(["traceparent", "tracestate", "baggage"]);
+  try {
+    for (const name of propagator2().fields()) {
+      names.add(name.toLowerCase());
+    }
+  } catch (problem) {
+    defaultLogger2().debug("could not record telemetry", problem);
+  }
+  return names;
+}
+
+// node_modules/@anthropic-ai/aws-sdk/internal/utils/temporary-credentials.mjs
+var __classPrivateFieldGet2 = function(receiver, state, kind, f) {
+  if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a getter");
+  if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
+  return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
+};
+var _TemporaryCredentialsCache_lookups;
+var REFRESH_WINDOW_MS = 3e5;
+var PENDING_WINDOW_MS = 1e4;
+var TemporaryCredentialsCache = class {
+  constructor() {
+    _TemporaryCredentialsCache_lookups.set(this, /* @__PURE__ */ new Map());
+  }
+  get(profile, resolve) {
+    const cached = __classPrivateFieldGet2(this, _TemporaryCredentialsCache_lookups, "f").get(profile);
+    if (cached && Date.now() < cached.reuseUntil) {
+      return cached.credentials;
+    }
+    const hasNamedProfile = !!(profile || readEnv2("AWS_PROFILE"));
+    const lookup2 = { credentials: resolve(), reuseUntil: Date.now() + PENDING_WINDOW_MS };
+    __classPrivateFieldGet2(this, _TemporaryCredentialsCache_lookups, "f").set(profile, lookup2);
+    lookup2.credentials.then((credentials) => {
+      const isFallback = hasNamedProfile && !isFromProfile(credentials);
+      const { expiration } = credentials;
+      lookup2.reuseUntil = expiration && !isFallback ? expiration.getTime() - REFRESH_WINDOW_MS : 0;
+    }, () => {
+      lookup2.reuseUntil = 0;
+    });
+    return lookup2.credentials;
+  }
+  invalidate() {
+    __classPrivateFieldGet2(this, _TemporaryCredentialsCache_lookups, "f").clear();
+  }
+};
+_TemporaryCredentialsCache_lookups = /* @__PURE__ */ new WeakMap();
+var isFromProfile = ({ $source = {} }) => Object.keys($source).some((source) => source.startsWith("CREDENTIALS_PROFILE"));
+
+// node_modules/@anthropic-ai/aws-sdk/core/auth.mjs
+var defaultProviderChainResolver = ({ awsProfile: profile, logger, credentialsCache = new TemporaryCredentialsCache() }) => Promise.resolve().then(() => __toESM(require_blocked(), 1)).then(({ createCredentialChain, fromEnv: fromEnv2, fromNodeProviderChain }) => {
+  const nodeProviderChain = fromNodeProviderChain({
+    ...profile != null ? { profile } : {},
+    ...logger != null ? { logger } : {},
+    clientConfig: {
+      ...logger != null ? { logger } : {},
+      requestHandler: new FetchHttpHandler({
+        requestInit: (httpRequest) => {
+          return {
+            ...httpRequest
+          };
+        }
+      })
+    }
+  });
+  const cachedProviderChain = () => credentialsCache.get(profile, nodeProviderChain);
+  if (profile != null) {
+    return cachedProviderChain;
+  }
+  return createCredentialChain(fromEnv2(logger != null ? { logger } : {}), cachedProviderChain);
+}).catch((error) => {
+  throw new Error(`Failed to import '@aws-sdk/credential-providers'. You can provide a custom \`providerChainResolver\` in the client options if your runtime does not have access to '@aws-sdk/credential-providers': \`new AnthropicAws({ providerChainResolver })\` Original error: ${error.message}`);
+});
+var getAuthHeaders = async (req, props) => {
+  assert(req.method, "Expected request method property to be set");
+  let credentials;
+  if (props.awsAccessKey && props.awsSecretAccessKey) {
+    credentials = {
+      accessKeyId: props.awsAccessKey,
+      secretAccessKey: props.awsSecretAccessKey,
+      ...props.awsSessionToken != null && { sessionToken: props.awsSessionToken }
+    };
+  } else {
+    const provider = await (props.providerChainResolver ? props.providerChainResolver() : defaultProviderChainResolver(props));
+    try {
+      credentials = await provider();
+    } catch (err) {
+      throw new APIConnectionError({
+        message: "Failed to resolve AWS credentials from the credential provider chain.",
+        cause: castToError2(err)
+      });
+    }
+  }
+  const signer = new SignatureV4({
+    service: props.serviceName,
+    region: props.regionName,
+    credentials,
+    sha256: Sha256
+  });
+  const url = new URL(props.url);
+  const headers = !req.headers ? {} : Symbol.iterator in req.headers ? Object.fromEntries(Array.from(req.headers).map((header) => [...header])) : { ...req.headers };
+  delete headers["connection"];
+  headers["host"] = url.host;
+  const query = Object.fromEntries([...new Set(url.searchParams.keys())].map((key) => [key, url.searchParams.getAll(key)]));
+  const request = new HttpRequest({
+    method: req.method.toUpperCase(),
+    protocol: url.protocol,
+    path: url.pathname,
+    query,
+    headers,
+    body: req.body
+  });
+  const signed = await signer.sign(request, { unsignableHeaders: traceHeaderNames2() });
+  return signed.headers;
+};
+
+// node_modules/@anthropic-ai/aws-sdk/client.mjs
+var __classPrivateFieldGet3 = function(receiver, state, kind, f) {
+  if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a getter");
+  if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
+  return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
+};
+var __classPrivateFieldSet2 = function(receiver, state, value, kind, f) {
+  if (kind === "m") throw new TypeError("Private method is not writable");
+  if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a setter");
+  if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot write private member to an object whose class did not declare it");
+  return kind === "a" ? f.call(receiver, value) : f ? f.value = value : state.set(receiver, value), value;
+};
+var _AnthropicAws_instances;
+var _AnthropicAws_credentialsCache;
+var _AnthropicAws_signRequest;
+var DEFAULT_SERVICE_NAME = "aws-external-anthropic";
+var CREDENTIALS = {
+  accepts: ["apiKey", "authToken"],
+  unsupportedOptionMessage: (option) => `The \`${option}\` option is not supported by AnthropicAws; authentication uses an API key (\`apiKey\`) or AWS credentials (SigV4).`
+};
+var noRegionError = () => new AnthropicError("No AWS region or base URL found. Set `awsRegion` in the constructor, the `AWS_REGION` / `AWS_DEFAULT_REGION` environment variable, configure a `region` for your profile in `~/.aws/config`, or provide a `baseURL` / `ANTHROPIC_AWS_BASE_URL` environment variable.");
+var AnthropicAws = class extends Anthropic {
+  /** @internal */
+  _instrumentationScope() {
+    return { platform: "aws", version: VERSION3 };
+  }
+  /**
+   * API Client for interfacing with the Anthropic AWS API.
+   *
+   * Auth is resolved by precedence: `apiKey` constructor arg > explicit AWS
+   * credentials > `awsProfile` > `ANTHROPIC_AWS_API_KEY` env var >
+   * `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` env vars > default AWS
+   * credential chain. The `credentials`, `config`, and `profile` options
+   * throw an `AnthropicError`.
+   *
+   * @param {string | undefined} [opts.apiKey] - API key for Bearer token authentication.
+   * @param {string | null | undefined} [opts.awsAccessKey] - AWS access key ID for SigV4 authentication.
+   * @param {string | null | undefined} [opts.awsSecretAccessKey] - AWS secret access key for SigV4 authentication.
+   * @param {string | null | undefined} [opts.awsSessionToken] - AWS session token for temporary credentials.
+   * @param {string | undefined} [opts.awsProfile] - AWS named profile for credential and region resolution.
+   * @param {string | undefined} [opts.awsRegion] - AWS region. Resolved by precedence: arg > `AWS_REGION` env > `AWS_DEFAULT_REGION` env > `~/.aws/config`.
+   * @param {(() => Promise<AwsCredentialIdentityProvider>) | null} [opts.providerChainResolver] - Custom provider chain resolver for AWS credentials.
+   * @param {string | undefined} [opts.workspaceId] - Workspace ID sent as `anthropic-workspace-id` header. Resolved by precedence: arg > `ANTHROPIC_AWS_WORKSPACE_ID` env var.
+   * @param {string} [opts.baseURL=process.env['ANTHROPIC_AWS_BASE_URL'] ?? https://aws-external-anthropic.{awsRegion}.api.aws] - Override the default base URL for the API.
+   * @param {number} [opts.timeout=10 minutes] - The maximum amount of time (in milliseconds) the client will wait for a response before timing out.
+   * @param {MergedRequestInit} [opts.fetchOptions] - Additional `RequestInit` options to be passed to `fetch` calls.
+   * @param {Fetch} [opts.fetch] - Specify a custom `fetch` function implementation.
+   * @param {number} [opts.maxRetries=2] - The maximum number of times the client will retry a request.
+   * @param {HeadersLike} opts.defaultHeaders - Default headers to include with every request to the API.
+   * @param {Record<string, string | undefined>} opts.defaultQuery - Default query parameters to include with every request to the API.
+   * @param {boolean} [opts.dangerouslyAllowBrowser=false] - By default, client-side use of this library is not allowed, as it risks exposing your secret API credentials to attackers.
+   * @param {boolean} [opts.skipAuth=false] - Skip authentication for requests. This is useful when you have a gateway or proxy that handles authentication on your behalf.
+   */
+  constructor({ awsRegion, baseURL, apiKey, awsAccessKey = null, awsSecretAccessKey = null, awsSessionToken = null, awsProfile, providerChainResolver = null, workspaceId, skipAuth = false, ...opts } = {}) {
+    rejectUnsupportedCredentials(opts, CREDENTIALS);
+    const syncRegion = awsRegion ?? readEnv2("AWS_REGION") ?? readEnv2("AWS_DEFAULT_REGION");
+    const explicitBaseURL = baseURL ?? readEnv2("ANTHROPIC_AWS_BASE_URL");
+    let resolvedBaseURL;
+    if (explicitBaseURL) {
+      resolvedBaseURL = explicitBaseURL;
+    } else if (syncRegion) {
+      resolvedBaseURL = `https://aws-external-anthropic.${syncRegion}.api.aws`;
+    } else {
+      resolvedBaseURL = void 0;
+    }
+    const hasExplicitApiKey = apiKey != null;
+    const hasPartialAwsCreds = awsAccessKey != null !== (awsSecretAccessKey != null);
+    if (hasPartialAwsCreds) {
+      throw new AnthropicError("`awsAccessKey` and `awsSecretAccessKey` must be provided together. You provided only one.");
+    }
+    const hasExplicitAwsCreds = awsAccessKey != null && awsSecretAccessKey != null;
+    const hasAwsProfile = awsProfile != null;
+    let resolvedApiKey;
+    if (hasExplicitApiKey) {
+      resolvedApiKey = apiKey;
+    } else if (apiKey === void 0 && !hasExplicitAwsCreds && !hasAwsProfile && opts.authToken == null) {
+      resolvedApiKey = readEnv2("ANTHROPIC_AWS_API_KEY") ?? void 0;
+    }
+    const resolvedWorkspaceId = workspaceId ?? readEnv2("ANTHROPIC_AWS_WORKSPACE_ID");
+    if (!resolvedWorkspaceId && !skipAuth) {
+      throw new AnthropicError("No workspace ID found. Set `workspaceId` in the constructor or the `ANTHROPIC_AWS_WORKSPACE_ID` environment variable.");
+    }
+    super({
+      // `null`, not `undefined`: `undefined` makes the base client fall back
+      // to the ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN env vars, which are
+      // not auth sources for the AWS gateway — the key would flip
+      // `withOptions()` clones out of SigV4 mode. An `authToken` passed in
+      // `opts` (as the environment helpers' clones do) still wins here.
+      apiKey: resolvedApiKey ?? null,
+      authToken: null,
+      baseURL: resolvedBaseURL,
+      ...opts,
+      // The workspace header is merged last (buildHeaders is last-wins): the
+      // resolved `workspaceId` is authoritative, and on clones the inherited
+      // `defaultHeaders` already contain the parent's merged-in workspace
+      // header, which a `workspaceId` override must beat.
+      defaultHeaders: buildHeaders2([opts.defaultHeaders, { "anthropic-workspace-id": resolvedWorkspaceId }])
+    });
+    _AnthropicAws_instances.add(this);
+    this.userProfiles = withoutActionURLs(new UserProfiles2(this));
+    this.beta = makeBetaResource(this);
+    this.skipAuth = false;
+    _AnthropicAws_credentialsCache.set(this, new TemporaryCredentialsCache());
+    this._baseURLIsExplicit = !!explicitBaseURL;
+    this.awsRegion = syncRegion;
+    this.awsAccessKey = awsAccessKey;
+    this.awsSecretAccessKey = awsSecretAccessKey;
+    this.awsSessionToken = awsSessionToken;
+    this.awsProfile = awsProfile ?? null;
+    this.providerChainResolver = providerChainResolver;
+    this.workspaceId = resolvedWorkspaceId;
+    this.skipAuth = skipAuth;
+    this._useSigV4 = resolvedApiKey == null;
+    const awsOptions = {
+      ...this._options,
+      apiKey: resolvedApiKey ?? null,
+      baseURL: explicitBaseURL,
+      awsRegion,
+      awsAccessKey,
+      awsSecretAccessKey,
+      awsSessionToken,
+      awsProfile,
+      providerChainResolver,
+      workspaceId: resolvedWorkspaceId,
+      skipAuth
+    };
+    this._options = awsOptions;
+    if (syncRegion || explicitBaseURL || skipAuth) {
+      this.ready = Promise.resolve();
+    } else {
+      this.ready = this._resolveRegionFromConfig(awsProfile).then((region) => {
+        this.awsRegion = region;
+        this.baseURL = `https://aws-external-anthropic.${region}.api.aws`;
+      });
+      this.ready.catch(() => {
+      });
+    }
+  }
+  // Auth is SigV4 or an API key only; never resolve unrelated local Anthropic
+  // credentials (which could also supply a base URL).
+  _shouldResolveDefaultCredentials() {
+    return false;
+  }
+  /**
+   * Create a new client instance re-using the same options given to the
+   * current client with optional overriding, including the AWS-specific
+   * options — e.g. `withOptions({ awsRegion: 'eu-west-1' })` re-derives the
+   * endpoint for the new region.
+   */
+  withOptions(options) {
+    const client = super.withOptions({
+      // Pin the resolved region so clones don't re-resolve it (async config
+      // lookup or env read); an `awsRegion` override still wins.
+      awsRegion: this.awsRegion,
+      ...options
+    });
+    __classPrivateFieldSet2(client, _AnthropicAws_credentialsCache, __classPrivateFieldGet3(this, _AnthropicAws_credentialsCache, "f"), "f");
+    return client;
+  }
+  _resolveRegionFromConfig(profile) {
+    return loadConfig({
+      ...NODE_REGION_CONFIG_OPTIONS,
+      default: () => {
+        throw noRegionError();
+      }
+    }, {
+      ...NODE_REGION_CONFIG_FILE_OPTIONS,
+      ...profile && { profile }
+    })();
+  }
+  async prepareOptions(options) {
+    await super.prepareOptions(options);
+    await this.ready;
+  }
+  async authHeaders(opts) {
+    if (this.skipAuth) {
+      return void 0;
+    }
+    if (!this._useSigV4) {
+      return super.authHeaders(opts);
+    }
+    return void 0;
+  }
+  validateHeaders() {
+  }
+  getUserAgent() {
+    return `AnthropicAws/JS ${VERSION}`;
+  }
+  backendMiddleware() {
+    return [
+      async (request, next) => {
+        const response = await next(await __classPrivateFieldGet3(this, _AnthropicAws_instances, "m", _AnthropicAws_signRequest).call(this, request));
+        if (response.status === 401 || response.status === 403) {
+          __classPrivateFieldGet3(this, _AnthropicAws_credentialsCache, "f").invalidate();
+        }
+        return response;
+      }
+    ];
+  }
+};
+_AnthropicAws_credentialsCache = /* @__PURE__ */ new WeakMap(), _AnthropicAws_instances = /* @__PURE__ */ new WeakSet(), _AnthropicAws_signRequest = /**
+ * SigV4-signs the request. Runs inside the user middleware chain, so the
+ * signature always covers the final, middleware-mutated request.
+ */
+async function _AnthropicAws_signRequest2(request) {
+  if (this.skipAuth || !this._useSigV4) {
+    return request;
+  }
+  if (!this.awsRegion) {
+    throw noRegionError();
+  }
+  const headers = await getAuthHeaders(request, {
+    url: request.url,
+    regionName: this.awsRegion,
+    serviceName: DEFAULT_SERVICE_NAME,
+    awsAccessKey: this.awsAccessKey,
+    awsSecretAccessKey: this.awsSecretAccessKey,
+    awsSessionToken: this.awsSessionToken,
+    awsProfile: this.awsProfile,
+    providerChainResolver: this.providerChainResolver,
+    logger: loggerFor2(this),
+    credentialsCache: __classPrivateFieldGet3(this, _AnthropicAws_credentialsCache, "f")
+  });
+  return { ...request, headers: buildHeaders2([request.headers, headers]).values };
+};
+function makeBetaResource(client) {
+  const resource = new Beta(client);
+  withoutActionURLs(resource.userProfiles);
+  return resource;
+}
+function withoutActionURLs(resource) {
+  Object.defineProperty(resource, "actionURLs", {
+    enumerable: false,
+    get() {
+      throw new AnthropicError("User profile action URLs are not available on `AnthropicAws`.");
+    }
+  });
+  return resource;
+}
 export {
-  APIConnectionError,
-  APIConnectionTimeoutError,
-  APIError,
-  APIPromise,
-  APIUserAbortError,
-  Anthropic,
-  AnthropicError,
-  AuthenticationError,
-  BadRequestError,
-  BaseAnthropic,
-  BetaFallbackState,
-  ClientClosedRequestError,
-  ConflictError,
-  ContentTooLargeError,
-  CredentialsError,
-  GatewayTimeoutError,
-  InternalServerError,
-  NotFoundError,
-  NotImplementedError,
-  OverloadedError,
-  PagePromise,
-  PaymentRequiredError,
-  PermissionDeniedError,
-  PreconditionFailedError,
-  RateLimitError,
-  RequestHeaderFieldsTooLargeError,
-  RequestTimeoutError,
-  RetryableError,
-  ServiceUnavailableError,
-  UnprocessableEntityError,
-  betaRefusalFallbackMiddleware,
-  Anthropic as default,
-  toFile
+  AnthropicAws,
+  Anthropic as default
 };

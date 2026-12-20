@@ -1,3 +1,5 @@
+import { advancedSelects, advancedToggles } from "../shared/advanced";
+import { options as advancedOptions } from "./advanced";
 import {
   efforts,
   cacheChoices,
@@ -24,17 +26,19 @@ import {
 } from "../shared/api";
 import { turn, type Frame } from "./engine";
 import { load, save, message, Safe, route } from "./state";
-const anthropicModels = claudeModels.map((m) => ({
-  id: m.id,
-  label: m.label,
-  contextWindowMaxTokens: 1000000,
-  metadata: { vendor: "anthropic" },
-  thinkingOptions: [],
-}));
+const anthropicModels = claudeModels.flatMap((m) =>
+  (["anthropic", "aws"] as const).map((vendor) => ({
+    id: vendor === "aws" ? "aws:" + m.id : m.id,
+    label: (vendor === "aws" ? "AWS · " : "Anthropic API · ") + m.label,
+    contextWindowMaxTokens: 1000000,
+    metadata: { vendor },
+    thinkingOptions: [],
+  })),
+);
 const models = [
   ...anthropicModels,
   ...vendors
-    .filter((id) => id !== "anthropic")
+    .filter((id) => id !== "anthropic" && id !== "aws")
     .map((id) => ({ id, label: names[id], metadata: { vendor: id } })),
 ];
 type RecordData = {
@@ -50,7 +54,7 @@ type Session = {
   abort?: AbortController;
   waits: Map<string, (ok: boolean) => void>;
 };
-const isClaude = (m?: string) => !!m && claudeModels.some((x) => x.id === m);
+const isClaude = (m?: string) => anthropicModels.some((x) => x.id === m);
 // Older sessions may have only Paseo's thinkingOption. The explicit
 // composer selection wins, including an intentional reset to Default.
 function effortOf(a: Session) {
@@ -66,6 +70,7 @@ function config(a: Session): ProviderConfigState {
     mode: a.cfg.mode ?? "chat",
     thinkingOptions: [],
     providerOptions: {
+      ...advancedOptions(opts),
       cache: cacheChoices.find((c) => c.value === opts.cache)?.value ?? "5m",
       effort: effortOf(a),
       web: opts.web === true,
@@ -76,6 +81,21 @@ function config(a: Session): ProviderConfigState {
     controls: !isClaude(a.cfg.model ?? "claude-sonnet-5-5")
       ? []
       : [
+          ...Object.entries(advancedToggles)
+            .filter(
+              ([key]) => key !== "fast" || !a.cfg.model?.startsWith("aws:"),
+            )
+            .map(([key, info]) => ({
+              type: "toggle" as const,
+              key,
+              icon: "Settings",
+              ...info,
+            })),
+          ...advancedSelects.map((info) => ({
+            type: "select" as const,
+            icon: "Settings",
+            ...info,
+          })),
           {
             type: "select",
             key: "effort",
@@ -96,12 +116,16 @@ function config(a: Session): ProviderConfigState {
               "Cache repeated input to reduce the cost of follow-up messages.",
             choices: cacheChoices,
           },
-          {
-            type: "toggle",
-            key: "filesApi",
-            icon: "FileText",
-            ...extras.filesApi,
-          },
+          ...(a.cfg.model?.startsWith("aws:")
+            ? []
+            : [
+                {
+                  type: "toggle" as const,
+                  key: "filesApi",
+                  icon: "FileText",
+                  ...extras.filesApi,
+                },
+              ]),
           { type: "toggle", key: "advisor", icon: "Brain", ...extras.advisor },
           {
             type: "toggle",
@@ -241,7 +265,9 @@ export function provider(): ProviderRegistration {
               return fail("Busy or previously submitted.");
             const cfg = config(a),
               v: Vendor = isClaude(cfg.model)
-                ? "anthropic"
+                ? cfg.model?.startsWith("aws:")
+                  ? "aws"
+                  : "anthropic"
                 : vendor.parse(cfg.model);
             if (p.input.type === "command" && p.input.name === "forget") {
               delete a.data.frames[v];
@@ -258,7 +284,7 @@ export function provider(): ProviderRegistration {
               p.input.type === "command" && p.input.name === "compact";
             if (!compact && p.input.type === "command")
               return fail("Unknown command.");
-            if (p.outputSchema && !["anthropic", "openai"].includes(v))
+            if (p.outputSchema && !["anthropic", "aws", "openai"].includes(v))
               return fail("Structured output requires Claude or OpenAI.");
             const parts = p.input.type === "message" ? p.input.content : [];
             if (
@@ -266,7 +292,7 @@ export function provider(): ProviderRegistration {
                 (x) =>
                   x.type !== "text" &&
                   !(
-                    v === "anthropic" &&
+                    (v === "anthropic" || v === "aws") &&
                     x.type === "image" &&
                     /^image\/(png|jpeg|webp|gif)$/.test(x.mimeType)
                   ),
@@ -442,13 +468,16 @@ export function provider(): ProviderRegistration {
                     s: a.scope,
                     cwd: a.cfg.cwd,
                     model: v,
-                    pick: isClaude(cfg.model) ? cfg.model : undefined,
+                    pick: isClaude(cfg.model)
+                      ? cfg.model?.replace(/^aws:/, "")
+                      : undefined,
                     mode: cfg.mode!,
                     system: a.cfg.systemPrompt ?? "",
                     cache: String(options.cache ?? "5m"),
                     effort: String(options.effort ?? "default"),
                     web: options.web === true,
                     filesApi: options.filesApi === true,
+                    advanced: advancedOptions(options),
                     advisor: options.advisor === true,
                     autoCompact: options.autoCompact === true,
                     signal,
@@ -468,9 +497,7 @@ export function provider(): ProviderRegistration {
                       outputTotal += outputTokens;
                       hitTotal += cachedInputTokens;
                       if (usd != null) costTotal += usd;
-                      const known = claudeModels.some(
-                        (m) => m.id === cfg.model,
-                      );
+                      const known = isClaude(cfg.model);
                       emit({
                         type: "session.usage",
                         sessionId,
@@ -587,6 +614,19 @@ export function provider(): ProviderRegistration {
                 type: "request.failed",
                 requestId: i.requestId,
                 error: { message: "Choose a listed Claude effort level." },
+              });
+              return;
+            }
+            try {
+              advancedOptions({
+                ...a.cfg.providerOptions,
+                ...patch.providerOptions,
+              });
+            } catch {
+              emit({
+                type: "request.failed",
+                requestId: i.requestId,
+                error: { message: "Choose a listed advanced setting." },
               });
               return;
             }

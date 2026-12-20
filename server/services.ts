@@ -1,3 +1,5 @@
+import { awsRequest } from "./aws";
+import { claudeVendor } from "../shared/api";
 import { estimate } from "./billing";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
@@ -16,6 +18,7 @@ export function auth(v: Vendor, key: string, path: string) {
   return headers;
 }
 export const bases = {
+  aws: "https://relay.invalid/v1",
   openai: "https://api.openai.com/v1",
   anthropic: "https://api.anthropic.com/v1",
   xai: "https://api.grok.com/v1",
@@ -30,6 +33,14 @@ export async function http(
   signal: AbortSignal,
   method?: "DELETE",
 ) {
+  if (v === "aws" && key !== sharedKey)
+    return awsRequest(
+      path,
+      body,
+      signal,
+      undefined,
+      method ?? (body ? "POST" : "GET"),
+    );
   const headers = auth(v, key, path);
   const form = body instanceof FormData;
   if (body && !form) headers["content-type"] = "application/json";
@@ -110,7 +121,7 @@ export function select(s: Scope, r: Request) {
       batch_results: v === "anthropic",
       batch_cancel: v === "anthropic",
       ask: true,
-      image: v !== "anthropic",
+      image: !claudeVendor(v),
       edit: ["gemini", "openai", "openrouter"].includes(v),
       speech: v === "openai",
       transcribe: v === "openai",
@@ -197,7 +208,7 @@ export async function service(
       }
     } else if (a === "ask") {
       let d: any;
-      if (v === "anthropic") {
+      if (claudeVendor(v)) {
         d = await json("/messages", {
           model: m,
           messages: [{ role: "user", content: p }],
@@ -352,13 +363,13 @@ export async function service(
       u?.input_tokens_details?.cached_tokens ??
       u?.cache_read_input_tokens ??
       0;
-    if (v === "anthropic" && u)
+    if (claudeVendor(v) && u)
       bill.finish("done", estimate(u, route(s, v, m).config, "5m").patch);
     else
       bill.finish("done", {
         input:
           (u?.input_tokens ?? u?.prompt_tokens ?? u?.promptTokenCount ?? 0) -
-          (v === "anthropic" ? 0 : hit),
+          (claudeVendor(v) ? 0 : hit),
         output:
           u?.output_tokens ??
           u?.completion_tokens ??

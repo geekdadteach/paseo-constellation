@@ -1,3 +1,5 @@
+import { awsRequest } from "./aws";
+import { claudeVendor } from "../shared/api";
 import { createServer, type Server } from "node:https";
 import { networkInterfaces } from "node:os";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -168,7 +170,8 @@ export async function change(op: string, value: string) {
 }
 
 const paths: Record<Vendor, RegExp> = {
-  anthropic: /^\/messages$/,
+  aws: /^\/messages(\/count_tokens)?$/,
+  anthropic: /^\/messages(\/count_tokens)?$/,
   openai:
     /^\/(responses|audio\/(speech|transcriptions)|images\/(generations|edits))$/,
   gemini:
@@ -240,11 +243,14 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
   const key = route({}, v);
   if (key.label !== "host" || !key.secret) return fail(404);
   if (path === (v === "openrouter" ? "/key" : "/models") && !bytes.length) {
-    const result = await fetch(bases[v] + path, {
-      headers: auth(v, key.secret, path),
-      redirect: "error",
-      signal: AbortSignal.timeout(15000),
-    });
+    const result =
+      v === "aws"
+        ? await awsRequest(path, null, AbortSignal.timeout(15000))
+        : await fetch(bases[v] + path, {
+            headers: auth(v, key.secret, path),
+            redirect: "error",
+            signal: AbortSignal.timeout(15000),
+          });
     await result.body?.cancel();
     if (!result.ok) return fail(502);
     res.end('{"data":[]}');
@@ -277,6 +283,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       ? "video_status"
       : body.model;
   if (!model.safeParse(pick).success) return fail(400);
+  const counting = path === "/messages/count_tokens";
   const chat =
     [
       "/messages",
@@ -286,10 +293,15 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
     ].includes(path) || path.startsWith("/models/");
   const extended =
     body.context_management ||
+    body.speed === "fast" ||
     body.modalities ||
     body.generationConfig?.responseModalities ||
     body.tools?.some(
-      (t: any) => t.type?.startsWith("web_") || t.type?.startsWith("advisor"),
+      (t: any) =>
+        t.type?.startsWith("web_") ||
+        t.type?.startsWith("advisor") ||
+        t.type === "code_execution_20260521" ||
+        String(t.type ?? "").includes("toolset"),
     );
   const ttl = body.cache_control?.ttl ?? "off";
   if (!["off", "5m", "1h"].includes(ttl)) return fail(400);
@@ -297,16 +309,17 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
     ? path.split("/")[1]
     : extended
       ? "extended"
-      : v === "anthropic"
+      : claudeVendor(v)
         ? "chat " + ttl
         : "chat";
   // Shared calls must be self-contained. Keep server-side file and conversation references local.
   if (
-    /"(file_id|file_uri|fileUri|fileData|previous_response_id|conversation|container|vector_store_ids|cachedContent|mcp_servers|context_management_id|item_reference)"\s*:/.test(
+    body.container?.id ||
+    /"(file_id|file_uri|fileUri|fileData|previous_response_id|conversation|vector_store_ids|cachedContent|mcp_servers|context_management_id|item_reference)"\s*:/.test(
       JSON.stringify(body),
     ) ||
     body.tools?.some((tool: any) =>
-      v === "anthropic"
+      claudeVendor(v)
         ? tool.type &&
           ![
             "text_editor_20250728",
@@ -314,6 +327,9 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
             "web_search_20250305",
             "web_fetch_20250910",
             "advisor_20260301",
+            "code_execution_20260521",
+            "browser_toolset_20260801",
+            "computer_toolset_20260801",
           ].includes(tool.type)
         : tool.type !== "function",
     ) ||
@@ -325,12 +341,14 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
   if (!network().hub?.peers.some((p) => p.id === id)) return fail(403);
   if (route({}, v).label !== "host") return fail(423);
   let bill;
-  try {
-    bill = reserve({}, v, pick, action);
-  } catch {
-    return fail(429);
+  if (!counting) {
+    try {
+      bill = reserve({}, v, pick, action);
+    } catch {
+      return fail(429);
+    }
+    bill.row.device = peer.name + " " + code(hub.cert, id);
   }
-  bill.row.device = peer.name + " " + code(hub.cert, id);
   const controller = new AbortController();
   const active = running.get(id) ?? new Set<AbortController>();
   running.set(id, active);
@@ -340,28 +358,44 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
   });
   try {
     const headers: Record<string, string> = {
-      ...auth(v, bill.secret, path),
+      ...auth(v, (bill ?? key).secret!, path),
       "content-type": content,
     };
-    if (v === "anthropic") {
+    if (claudeVendor(v)) {
       const beta = String(req.headers["anthropic-beta"] ?? "")
         .split(",")
         .map((x) => x.trim())
         .filter((x) =>
-          ["advisor-tool-2026-03-01", "compact-2026-01-12"].includes(x),
+          [
+            "advisor-tool-2026-03-01",
+            "compact-2026-01-12",
+            "context-management-2025-06-27",
+            "fast-mode-2026-02-01",
+          ].includes(x),
         );
       if (beta.length) headers["anthropic-beta"] = beta.join(",");
     }
-    const upstream = await fetch(bases[v] + path, {
-      method: poll ? "GET" : "POST",
-      headers,
-      body: poll ? undefined : bytes,
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(240000)]),
-      redirect: "error",
-    });
+    const upstream =
+      v === "aws"
+        ? await awsRequest(
+            path,
+            body,
+            controller.signal,
+            headers["anthropic-beta"],
+          )
+        : await fetch(bases[v] + path, {
+            method: poll ? "GET" : "POST",
+            headers,
+            body: poll ? undefined : bytes,
+            signal: AbortSignal.any([
+              controller.signal,
+              AbortSignal.timeout(240000),
+            ]),
+            redirect: "error",
+          });
     if (!upstream.ok || !upstream.body) {
       await upstream.body?.cancel();
-      bill.finish("uncertain");
+      bill?.finish("uncertain");
       return fail(502);
     }
     const type = upstream.headers.get("content-type") ?? "application/json";
@@ -378,13 +412,13 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
     if (v === "xai" && path === "/videos/generations" && data)
       saveJob(id, JSON.parse(data).request_id);
     const usage = chat ? measure(v, pick, ttl, data, type) : {};
-    bill.finish(
+    bill?.finish(
       chat && !usage.input && !usage.output ? "uncertain" : "done",
       usage,
     );
     res.end();
   } catch {
-    bill.finish("uncertain");
+    bill?.finish("uncertain");
     throw new Error("Relay failed");
   } finally {
     active.delete(controller);
@@ -426,8 +460,7 @@ export function measure(
     u = d.usage ?? d.usageMetadata;
   }
   if (!u) return {};
-  if (v === "anthropic")
-    return estimate(u, route({}, v, pick).config, ttl).patch;
+  if (claudeVendor(v)) return estimate(u, route({}, v, pick).config, ttl).patch;
   const hit =
     u.input_tokens_details?.cached_tokens ??
     u.prompt_tokens_details?.cached_tokens ??

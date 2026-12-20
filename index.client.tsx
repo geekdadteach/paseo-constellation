@@ -1,3 +1,4 @@
+import {advancedToggles,advancedSelects} from "./shared/advanced";
 import { efforts, cacheChoices, modes, extras } from "./shared/claude-settings";
 import { useEffect, useState, useRef } from "react";
 import { View, ScrollView, Text, Pressable, TextInput } from "react-native";
@@ -32,7 +33,14 @@ function ClaudeGuide({ theme }: { theme: Props["theme"] }) {
   const groups = [
     { title: "Effort", items: efforts },
     { title: "Reuse repeated input", items: cacheChoices },
-    { title: "Optional tools", items: Object.values(extras) },
+    {
+      title: "Optional tools",
+      items: [
+        ...Object.values(extras),
+        ...Object.values(advancedToggles),
+        ...advancedSelects,
+      ],
+    },
     { title: "Mode and permissions", items: modes },
   ];
   return (
@@ -86,9 +94,11 @@ function ClaudeGuide({ theme }: { theme: Props["theme"] }) {
             </View>
           ))}
           <Text style={{ color: c.foreground, lineHeight: 21 }}>
-            A daily USD stop blocks web access, the advisor and automatic
-            summaries. Cache writes cost extra, but reusing cached input can
-            reduce costs.
+            A daily USD stop blocks web access, the advisor, automatic
+            summaries, hosted execution and Fast mode. Cache writes cost extra,
+            but reusing cached input can reduce costs. AWS does not offer Fast
+            mode. Hosted files from code execution are not downloaded through
+            Shared Vault.
           </Text>
         </View>
       )}
@@ -333,7 +343,10 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
   const get = (k: string) =>
     values[k] ?? String((current.config as any)[k] ?? "");
   function save() {
-    const config: any = { disabled: block ?? current.config.disabled };
+    const config: any = {
+      shareAws: current.config.shareAws,
+      disabled: block ?? current.config.disabled,
+    };
     if (key && key.trim().length < 8) {
       say("Check your key. It looks incomplete.");
       return;
@@ -640,7 +653,9 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
                   }}
                 >
                   {x.key === "missing"
-                    ? "Add key"
+                    ? x.vendor === "aws"
+                      ? "File missing"
+                      : "Add key"
                     : x.key === "locked" || x.key === "disabled"
                       ? x.key
                       : "Key · " + x.key}
@@ -656,12 +671,40 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
             <Text style={t}>
               {current.key === "shared"
                 ? "Uses the enabled host key on the hub. Check connection to see saved providers."
-                : v === "openrouter"
-                  ? "One gateway key for supported models. Requests go through OpenRouter."
-                  : "Use a direct " + names[v] + " API key."}{" "}
+                : v === "aws"
+                  ? "Reads ~/.claude/bedrock.env on this computer for each call. Choose AWS in the model picker for AWS billing. Anthropic API uses your direct account."
+                  : v === "openrouter"
+                    ? "One gateway key for supported models. Requests go through OpenRouter."
+                    : "Use a direct " + names[v] + " API key."}{" "}
               Blank options inherit defaults.
             </Text>
+            {v === "aws" &&
+              net?.mode === "hub" &&
+              !scope.chat &&
+              !scope.workspace && (
+                <View>
+                  <Text style={t}>
+                    Sharing lets all approved computers use this AWS account
+                    while the hub vault is open. The key stays here.
+                  </Text>
+                  {button(
+                    current.config.shareAws
+                      ? "Stop sharing Claude on AWS"
+                      : "Share Claude on AWS",
+                    () =>
+                      send({
+                        op: "save",
+                        vendor: v,
+                        config: {
+                          ...current.config,
+                          shareAws: !current.config.shareAws,
+                        },
+                      }),
+                  )}
+                </View>
+              )}
             {!linked &&
+              v !== "aws" &&
               field(
                 current.local ? "Replace key · blank keeps it" : "API key",
                 key,
@@ -669,8 +712,11 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
                 true,
               )}
             <View style={row}>
-              {!linked && button("Save key", save, true)}
-              {button("Test saved key", () => send({ op: "test", vendor: v }))}
+              {!linked && v !== "aws" && button("Save key", save, true)}
+              {button(
+                v === "aws" ? "Test AWS connection" : "Test saved key",
+                () => send({ op: "test", vendor: v }),
+              )}
               {button(advanced ? "Hide options" : "Advanced", () =>
                 expand(!advanced),
               )}
@@ -744,7 +790,7 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
                       (a.startsWith("batch") &&
                         v === "anthropic" &&
                         current.key !== "shared") ||
-                      (a === "image" && v !== "anthropic") ||
+                      (a === "image" && v !== "anthropic" && v !== "aws") ||
                       (a === "edit" &&
                         ["openai", "openrouter", "gemini"].includes(v)) ||
                       (["speech", "transcribe"].includes(a) &&

@@ -8,6 +8,14 @@ Use Paseo 0.21.6 or later on a trusted private host. The plugin has loaded on Li
 
 A vault passphrase unlocks the saved keys after a reload. Anyone with access to this host can potentially use unlocked credentials. Temporary storage is available for a trial. Losing the passphrase requires replacing stored credentials. History, instructions, artifacts and usage records are separate from the encrypted vault.
 
+## Choose where Claude runs
+
+Choose **Anthropic API · Claude …** for direct Anthropic billing or **AWS · Claude …** for Claude Platform on AWS. Existing Claude choices stay on the direct route. The two routes keep separate conversation context, usage and limits. A failed request never switches accounts. AWS cost estimates use the configured Claude rates and may differ from your AWS bill.
+
+On a standalone computer or hub, the AWS option reads an owner-only `~/.claude/bedrock.env` on each request. It needs `ANTHROPIC_AWS_WORKSPACE_ID`, `AWS_REGION` and `ANTHROPIC_AWS_API_KEY`. It ignores the Claude Code switch, shell environment and default AWS profile. Constellation never saves the AWS key. Use **Claude on AWS → Test AWS connection** to list models. This tests access to the catalog, not permission for every model. AWS uses inline PDFs. Run batch jobs on the direct Anthropic route.
+
+To share AWS, update both ends and select **Claude on AWS → Share Claude on AWS** on the unlocked hub. Approved computers then use the hub for AWS, even if they have their own file. Choose **Stop sharing Claude on AWS** to block new shared AWS calls. Locking Constellation blocks AWS use through the plugin until unlocked. The underlying file remains available to other software under your account.
+
 ## Shared Vault for your own computers
 
 Use one always-on computer as the hub. Install Constellation on both hosts and connect them to the same trusted Tailscale network. Only the hub needs OpenSSL for initial certificate generation. Allow TCP 47681 on the tailnet. The listener binds a 100.64.0.0/10 interface or loopback for userspace forwarding. Do not expose it publicly.
@@ -28,7 +36,15 @@ The client pins the hub TLS certificate and keeps a random bearer token in shari
 
 Choose a Claude model and reasoning effort in the composer. In Inspect files mode, Claude can search the workspace and read PDFs with approval. Edit and run mode also supports the native editor and individual Bash commands on macOS and Linux. Shell state resets between commands.
 
-PDFs travel inline by default. Enabling Files uploads PDFs in the chat context to the Anthropic workspace, where other keys may have access. The plugin requests deletion after each turn and sets a one-hour expiry. PDF bytes stay in local conversation history. Web search, the Opus advisor and automatic compaction can add charges.
+PDFs travel inline by default. Enabling Files uploads PDFs in the chat context to the Anthropic workspace, where other keys may have access. The plugin requests deletion after each turn and sets a one-hour expiry. PDF bytes stay in local conversation history. Web search, the Opus advisor, automatic compaction, hosted code execution and Fast mode can add charges.
+
+Optional Claude controls in the composer:
+
+- Hosted code execution and document skills run on the provider. Generated files download into `constellation/` in the workspace, then the plugin requests deletion of the remote copies. Shared Vault cannot download those files or reuse a hosted container across steps.
+- Automation browser and desktop control are separate switches. Each action waits for approval. The browser is a separate Chrome or Chromium window, not your everyday profile. Desktop control uses the real screen on macOS or Linux X11.
+- Count input before sending asks the provider to count tokens, then waits for approval. Counting already sends the input.
+- Fast mode is direct Anthropic only (Opus 5.5, Fable 5.2, Mythos 5.2). AWS does not offer it.
+- Clear older context can drop tool results or reasoning on the provider side. Local history is kept. Automatic summaries still have their own switch and a token threshold.
 
 ## Tools and permissions
 

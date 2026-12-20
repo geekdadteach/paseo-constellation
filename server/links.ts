@@ -137,7 +137,9 @@ export async function send(
                 {
                   403: "Device not approved or revoked. Check Shared Vault on the hub.",
                   423: "Shared vault locked. Unlock Constellation on the hub.",
-                  404: "No enabled, saved host key for this provider on the hub.",
+                  404: path.startsWith("/api/aws/")
+                    ? "Open Claude on AWS on the hub and choose Share Claude on AWS. Check the host file."
+                    : "No enabled, saved host key for this provider on the hub.",
                   429: "Hub request or spending limit blocked this call. Check usage on the hub.",
                   409: "Open Add computer on the hub first.",
                   400: "Unsupported shared request. Check the model and options.",
