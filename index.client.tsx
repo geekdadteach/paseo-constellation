@@ -197,6 +197,10 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
     try {
       const result = await rpc({ ...o, scope });
       if (n === seq.current) {
+        if (result.vault === "open") {
+          P("");
+          repeatPass("");
+        }
         set(result);
         if (o.op !== "view") say(result.note || "Updated.");
       }
@@ -248,6 +252,21 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
       </Text>
     </Pressable>
   );
+  function submitVault() {
+    if (busy || !data || data.vault === "open") return;
+    if (pass.length < 12 || pass.length > 512) {
+      say("Use 12 to 512 characters.");
+      return;
+    }
+    if (data.vault === "none" && pass !== repeat) {
+      say("Passphrases do not match.");
+      return;
+    }
+    temp(false);
+    void send({ op: "unlock", pass });
+    P("");
+    repeatPass("");
+  }
   const field = (
     label: string,
     value: string,
@@ -255,12 +274,19 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
     secret = false,
     hint = "",
     multi = false,
+    credential?: "current-password" | "new-password",
   ) => (
     <View key={label} style={{ gap: 4 }}>
       <Text style={t}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         secureTextEntry={secret}
+        autoComplete={credential ?? (secret ? "off" : undefined)}
+        importantForAutofill={credential ? "yes" : secret ? "no" : "auto"}
+        returnKeyType={credential === "current-password" ? "done" : undefined}
+        onSubmitEditing={
+          credential === "current-password" ? submitVault : undefined
+        }
         value={value}
         onChangeText={setValue}
         autoCapitalize="none"
@@ -390,26 +416,37 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
                 There is no recovery option.
               </Text>
             )}
-            {field("Vault passphrase", pass, P, true, "At least 12 characters")}
+            {data.vault === "locked" && (
+              <Text style={t}>
+                On iPhone, tap the field and choose Passwords on the keyboard.
+                Select this host’s saved vault passphrase and use Face ID or
+                Touch ID if prompted. Then tap Unlock. Save the passphrase in
+                Passwords once if it’s missing. Keep your API key on the host.
+              </Text>
+            )}
+            {field(
+              "Vault passphrase",
+              pass,
+              P,
+              true,
+              "At least 12 characters",
+              false,
+              data.vault === "locked" ? "current-password" : "new-password",
+            )}
             {data.vault === "none" &&
-              field("Confirm passphrase", repeat, repeatPass, true)}
+              field(
+                "Confirm passphrase",
+                repeat,
+                repeatPass,
+                true,
+                "",
+                false,
+                "new-password",
+              )}
             <View style={row}>
               {button(
                 data.vault === "locked" ? "Unlock" : "Create vault",
-                () => {
-                  if (pass.length < 12 || pass.length > 512) {
-                    say("Use 12 to 512 characters.");
-                    return;
-                  }
-                  if (data.vault === "none" && pass !== repeat) {
-                    say("Passphrases do not match.");
-                    return;
-                  }
-                  temp(false);
-                  void send({ op: "unlock", pass });
-                  P("");
-                  repeatPass("");
-                },
+                submitVault,
                 true,
               )}
               {data.vault === "none" &&

@@ -260,6 +260,10 @@ const count = (s: Scope, v: Vendor) =>
   ).length;
 export function reserve(s: Scope, v: Vendor, model: string, action: string) {
   const { config, secret, label } = route(s, v, model);
+  if (label === "locked")
+    throw new Safe(
+      "Vault locked. Open Constellation on this host and unlock with your vault passphrase. On iPhone, you can use Password AutoFill.",
+    );
   if (!secret)
     throw new Safe(
       v + " key " + label + ". Open Constellation to configure it.",

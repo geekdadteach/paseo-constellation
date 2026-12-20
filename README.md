@@ -6,6 +6,8 @@ Connect Claude, OpenAI, Grok, Gemini and OpenRouter to Paseo with your own API k
 
 Use Paseo 0.21.6 or later on a trusted private host. The plugin has loaded on Linux and macOS. Windows and native mobile layouts remain unverified. No vendor CLI is required. Open Settings → Plugins → Constellation, create an encrypted vault and save one key for each service you use. The host defaults cover all chats on that daemon. A workspace or chat can use its own key. A separate host needs its own setup. OpenRouter provides an optional single account for models it carries.
 
+On iPhone, save the vault passphrase in Passwords with a distinct name for each host, such as “Constellation Mac mini”. Enable AutoFill under Settings → General → AutoFill & Passwords. Tap Vault passphrase → Passwords → Other Passwords, select the matching entry, authenticate if prompted and tap Unlock. iOS controls authentication and may allow a device passcode. Paseo plugins cannot require a biometric check. Only use AutoFill with a trusted host. The passphrase is sent to that host for unlocking. Passwords may sync across your devices according to your settings.
+
 A vault passphrase unlocks the saved keys after a reload. Anyone with access to this host can potentially use unlocked credentials. Temporary storage is available for a trial. Losing the passphrase requires replacing stored credentials. History, instructions, artifacts and usage records are separate from the encrypted vault.
 
 ## Tools and permissions

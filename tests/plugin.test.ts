@@ -55,13 +55,17 @@ test("one host key, workspace and chat inheritance, separate providers, removal 
   assert.equal(route(scope, "anthropic").secret, "dummy-key-A");
 });
 test("encrypted persistence and locking", async () => {
-  const { route, unlock, lock, root } = await state;
+  const { route, unlock, lock, root, reserve } = await state;
   unlock("test only phrase");
   assert.ok(
     !fs.readFileSync(path.join(root, "keys.json"), "utf8").includes("dummy"),
   );
   lock();
   assert.equal(route(scope, "anthropic").secret, undefined);
+  assert.throws(
+    () => reserve(scope, "anthropic", "model", "chat"),
+    /Vault locked.*passphrase/,
+  );
   assert.throws(() => unlock("incorrect phrase"));
   unlock("test only phrase");
   assert.equal(route(scope, "anthropic").secret, "dummy-key-A");
