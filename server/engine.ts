@@ -1,6 +1,8 @@
 import { Documents, editor, nativeTool, sources } from "./claude";
 import { estimate, type ClaudeUsage } from "./billing";
 import { invoke, available, type Servers } from "./mcp";
+import { sharedKey } from "./state";
+import { relay } from "./links";
 import Anthropic from "./anthropic.js";
 import { z } from "zod";
 import { media, vendor, type Scope, type Vendor } from "../shared/api";
@@ -252,7 +254,10 @@ export async function turn(
             baseURL: "https://api.anthropic.com",
             maxRetries: 0,
             timeout: 240000,
-            fetch: (url, init) => fetch(url, { ...init, redirect: "error" }),
+            fetch: (url, init) =>
+              bill.secret === sharedKey
+                ? relay("anthropic", "/messages", new Request(url, init))
+                : fetch(url, { ...init, redirect: "error" }),
           });
           const body: any = {
             model,
@@ -260,7 +265,7 @@ export async function turn(
             messages: await documents.messages(
               frames,
               c.signal,
-              !!c.filesApi,
+              !!c.filesApi && bill.secret !== sharedKey,
               !c.schema,
             ),
             max_tokens: ["xhigh", "max"].includes(c.effort) ? 64000 : 32000,

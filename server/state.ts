@@ -25,6 +25,8 @@ import {
   images,
   claudeModels,
 } from "../shared/api";
+import { network } from "./links";
+export const sharedKey = "constellation:relay-only";
 export class Safe extends Error {}
 function detail(e: any) {
   const raw = e?.error?.error?.message ?? e?.error?.message ?? e?.detail;
@@ -38,6 +40,7 @@ function detail(e: any) {
 }
 export function message(e: any) {
   if (e instanceof Safe) return e.message;
+  if (e?.cause instanceof Safe) return e.cause.message;
   if (e?.name === "ZodError" && Array.isArray(e.issues))
     return (
       "Invalid tool input: " +
@@ -232,7 +235,8 @@ export function route(s: Scope, v: Vendor, pick?: string) {
   }
   if (list.some((k) => db.rules[k]?.disabled)) config.disabled = true;
   const k = list.find((k) => keys[k]);
-  const secret = k ? keys[k] : process.env[env[v]];
+  const shared = !k && network().link?.active;
+  const secret = k ? keys[k] : shared ? sharedKey : process.env[env[v]];
   const locked = vault && !master;
   return {
     config,
@@ -243,9 +247,11 @@ export function route(s: Scope, v: Vendor, pick?: string) {
         ? "disabled"
         : k
           ? k.split(":")[0]
-          : secret
-            ? "environment"
-            : "missing",
+          : shared
+            ? "shared"
+            : secret
+              ? "environment"
+              : "missing",
   };
 }
 function match(s: Scope, r: Scope) {

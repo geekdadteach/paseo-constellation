@@ -150,6 +150,9 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
     [v, choose] = useState<Vendor>("anthropic"),
     [note, say] = useState(""),
     [busy, wait] = useState(false);
+  const [manage, setManage] = useState(false);
+  const [ip, setIp] = useState(""),
+    [sharingNote, setSharingNote] = useState("");
   const [pass, P] = useState(""),
     [key, K] = useState(""),
     [mem, M] = useState<string>(),
@@ -201,6 +204,19 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
           P("");
           repeatPass("");
         }
+        if (
+          [
+            "host",
+            "join",
+            "check",
+            "disconnect",
+            "add",
+            "allow",
+            "revoke",
+            "stop",
+          ].includes(o.op)
+        )
+          setSharingNote(result.note);
         set(result);
         if (o.op !== "view") say(result.note || "Updated.");
       }
@@ -305,6 +321,8 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
     </View>
   );
   if (!data) return <Text style={t}>{note || "Connecting to host…"}</Text>;
+  const net = data.sharing;
+  const linked = net?.mode === "linked" && data.vault === "none";
   const current = data.rows.find((x) => x.vendor === v)!;
   const clear = () => {
     K("");
@@ -373,103 +391,218 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
             ? "Defaults for chats in this workspace."
             : "Defaults for every chat on this host. Open the Constellation panel in an agent tab for chat and workspace overrides."}
       </Text>
-      <View style={card}>
-        <Text style={heading}>
-          {data.vault === "open"
-            ? "Encrypted vault · unlocked"
-            : data.vault === "locked"
-              ? "Unlock your vault"
-              : temporary
-                ? "Temporary keys"
-                : "Create your encrypted vault"}
-        </Text>
-        {data.vault === "open" ? (
-          <View style={row}>
-            {button("Lock vault", () => {
-              clear();
-              R("");
-              temp(false);
-              void send({ op: "lock" });
-            })}
-          </View>
-        ) : data.vault === "none" && temporary ? (
-          <>
-            <Text style={t}>
-              These keys disappear when the plugin reloads. Creating a vault
-              saves all current keys.
-            </Text>
-            <View style={row}>
-              {button("Set up encrypted storage", () => temp(false))}
-            </View>
-          </>
-        ) : (
-          <>
-            <Text style={t}>
-              One passphrase protects all provider keys saved on this host.
-              Unlock once after restarting or reloading. Any connected client
-              can use unlocked keys. Chat history and usage are stored
-              separately.
-            </Text>
-            {data.vault === "none" && (
+      {net && !scope.chat && !scope.workspace && (
+        <View style={card}>
+          <Text style={heading}>Shared Vault</Text>
+          {net.mode === "hub" ? (
+            <>
               <Text style={t}>
-                Choose a unique passphrase and keep it in your password manager.
-                There is no recovery option.
+                {net.online ? "Hosting on this computer" : "Hub offline"} ·{" "}
+                {net.peers.length} approved
               </Text>
-            )}
-            {data.vault === "locked" && (
-              <Text style={t}>
-                On iPhone, tap the field and choose Passwords on the keyboard.
-                Select this host’s saved vault passphrase and use Face ID or
-                Touch ID if prompted. Then tap Unlock. Save the passphrase in
-                Passwords once if it’s missing. Keep your API key on the host.
-              </Text>
-            )}
-            {field(
-              "Vault passphrase",
-              pass,
-              P,
-              true,
-              "At least 12 characters",
-              false,
-              data.vault === "locked" ? "current-password" : "new-password",
-            )}
-            {data.vault === "none" &&
-              field(
-                "Confirm passphrase",
-                repeat,
-                repeatPass,
-                true,
-                "",
-                false,
-                "new-password",
+              {button(manage ? "Hide computers" : "Manage computers", () =>
+                setManage(!manage),
               )}
-            <View style={row}>
+              {manage && (
+                <>
+                  <Text style={t}>
+                    Approved computers can spend using all enabled host keys,
+                    including future keys. This vault must stay unlocked.
+                    Compare both codes before approving.
+                  </Text>
+                  <View style={row}>
+                    {net.online
+                      ? button(
+                          net.adding ? "Restart pairing" : "Add computer",
+                          () => send({ op: "add" }),
+                          true,
+                        )
+                      : button("Start hub", () => send({ op: "host" }))}
+                    {button("Refresh requests", () => send({ op: "view" }))}
+                  </View>
+                  {net.adding && (
+                    <Text style={t}>
+                      Enter this hub’s Tailscale IPv4 address on the other
+                      computer. Refresh here within five minutes.
+                    </Text>
+                  )}
+                  {net.pending.map((x) => (
+                    <View key={x.code} style={{ gap: 5 }}>
+                      <Text selectable style={t}>
+                        {x.name} · {x.code}
+                      </Text>
+                      {button(
+                        "Approve matching code",
+                        () => send({ op: "allow", text: x.code }),
+                        true,
+                      )}
+                    </View>
+                  ))}
+                  {net.peers.map((x) => (
+                    <View key={x.code} style={{ gap: 5 }}>
+                      <Text selectable style={t}>
+                        {x.name} · {x.code}
+                      </Text>
+                      {button("Revoke access", () =>
+                        send({ op: "revoke", text: x.code }),
+                      )}
+                    </View>
+                  ))}
+                  {button(
+                    confirm === "stop"
+                      ? "Confirm removal of all computers"
+                      : "Stop sharing",
+                    () =>
+                      confirm === "stop" ? send({ op: "stop" }) : C("stop"),
+                  )}
+                </>
+              )}
+            </>
+          ) : net.mode === "off" ? (
+            <>
+              <Text style={t}>
+                Share saved host keys over Tailscale or connect to a trusted
+                hub. Prompts, attachments and responses pass through the hub.
+                Provider keys stay there.
+              </Text>
+              {data.vault === "open" &&
+                button("Host this vault", () => send({ op: "host" }))}
+              {field("Hub Tailscale IP", ip, setIp, false, "100.x.x.x")}
               {button(
-                data.vault === "locked" ? "Unlock" : "Create vault",
-                submitVault,
+                "Request access",
+                () => send({ op: "join", text: ip }),
                 true,
+              )}
+            </>
+          ) : (
+            <>
+              <Text selectable style={t}>
+                {net.ip} · {net.code}
+              </Text>
+              <Text style={t}>
+                {net.mode === "pending"
+                  ? "Refresh requests on the hub. Approve only if both codes match. Then finish pairing here."
+                  : "Paired with a shared vault. Saved local keys take priority. Other calls use the hub, including prompts and attachments."}
+              </Text>
+              <View style={row}>
+                {button(
+                  net.mode === "pending"
+                    ? "Finish pairing"
+                    : "Check connection",
+                  () => send({ op: "check" }),
+                  true,
+                )}
+                {button(net.mode === "pending" ? "Cancel" : "Disconnect", () =>
+                  send({ op: "disconnect" }),
+                )}
+              </View>
+            </>
+          )}
+          {!!sharingNote && <Text style={t}>{sharingNote}</Text>}
+        </View>
+      )}
+      {!linked && net?.mode !== "pending" && (
+        <View style={card}>
+          <Text style={heading}>
+            {data.vault === "open"
+              ? "Encrypted vault · unlocked"
+              : data.vault === "locked"
+                ? "Unlock your vault"
+                : temporary
+                  ? "Temporary keys"
+                  : "Create your encrypted vault"}
+          </Text>
+          {data.vault === "open" ? (
+            <View style={row}>
+              {button("Lock vault", () => {
+                clear();
+                R("");
+                temp(false);
+                void send({ op: "lock" });
+              })}
+            </View>
+          ) : data.vault === "none" && temporary ? (
+            <>
+              <Text style={t}>
+                These keys disappear when the plugin reloads. Creating a vault
+                saves all current keys.
+              </Text>
+              <View style={row}>
+                {button("Set up encrypted storage", () => temp(false))}
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={t}>
+                One passphrase protects all provider keys saved on this host.
+                Unlock once after restarting or reloading. Any connected client
+                can use unlocked keys. Chat history and usage are stored
+                separately.
+              </Text>
+              {data.vault === "none" && (
+                <Text style={t}>
+                  Choose a unique passphrase and keep it in your password
+                  manager. There is no recovery option.
+                </Text>
+              )}
+              {data.vault === "locked" && (
+                <Text style={t}>
+                  On iPhone, tap the field and choose Passwords on the keyboard.
+                  Select this host’s saved vault passphrase and use Face ID or
+                  Touch ID if prompted. Then tap Unlock. Save the passphrase in
+                  Passwords once if it’s missing. Keep your API key on the host.
+                </Text>
+              )}
+              {field(
+                "Vault passphrase",
+                pass,
+                P,
+                true,
+                "At least 12 characters",
+                false,
+                data.vault === "locked" ? "current-password" : "new-password",
               )}
               {data.vault === "none" &&
-                button("Use temporary keys", () => {
-                  temp(true);
-                  P("");
-                  repeatPass("");
-                  say("");
-                })}
-            </View>
-            {note && <Text style={t}>{note}</Text>}
-          </>
-        )}
-      </View>
-      {(data.vault === "open" || (data.vault === "none" && temporary)) && (
+                field(
+                  "Confirm passphrase",
+                  repeat,
+                  repeatPass,
+                  true,
+                  "",
+                  false,
+                  "new-password",
+                )}
+              <View style={row}>
+                {button(
+                  data.vault === "locked" ? "Unlock" : "Create vault",
+                  submitVault,
+                  true,
+                )}
+                {data.vault === "none" &&
+                  button("Use temporary keys", () => {
+                    temp(true);
+                    P("");
+                    repeatPass("");
+                    say("");
+                  })}
+              </View>
+              {note && <Text style={t}>{note}</Text>}
+            </>
+          )}
+        </View>
+      )}
+      {(linked ||
+        data.vault === "open" ||
+        (data.vault === "none" && temporary)) && (
         <>
           <View style={card}>
             <Text style={heading}>
               {scope.workspace ? "Optional overrides" : "One key per provider"}
             </Text>
             <Text style={t}>
-              Select a service to add or replace its key. All chats inherit host
-              keys by default.
+              {linked
+                ? "Choose a provider to test its key on the hub."
+                : "Select a service to add or replace its key. All chats inherit host keys by default."}
             </Text>
             {data.rows.map((x) => (
               <Pressable
@@ -521,19 +654,22 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
               Key · {current.key} / {current.count} calls in 24h
             </Text>
             <Text style={t}>
-              {v === "openrouter"
-                ? "One gateway key for supported models. Requests go through OpenRouter."
-                : "Use a direct " + names[v] + " API key."}{" "}
+              {current.key === "shared"
+                ? "Uses the enabled host key on the hub. Check connection to see saved providers."
+                : v === "openrouter"
+                  ? "One gateway key for supported models. Requests go through OpenRouter."
+                  : "Use a direct " + names[v] + " API key."}{" "}
               Blank options inherit defaults.
             </Text>
-            {field(
-              current.local ? "Replace key · blank keeps it" : "API key",
-              key,
-              K,
-              true,
-            )}
+            {!linked &&
+              field(
+                current.local ? "Replace key · blank keeps it" : "API key",
+                key,
+                K,
+                true,
+              )}
             <View style={row}>
-              {button("Save key", save, true)}
+              {!linked && button("Save key", save, true)}
               {button("Test saved key", () => send({ op: "test", vendor: v }))}
               {button(advanced ? "Hide options" : "Advanced", () =>
                 expand(!advanced),
@@ -605,7 +741,9 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
                   .filter(
                     (a) =>
                       a === "ask" ||
-                      (a.startsWith("batch") && v === "anthropic") ||
+                      (a.startsWith("batch") &&
+                        v === "anthropic" &&
+                        current.key !== "shared") ||
                       (a === "image" && v !== "anthropic") ||
                       (a === "edit" &&
                         ["openai", "openrouter", "gemini"].includes(v)) ||
@@ -687,6 +825,7 @@ function Body({ theme, scope }: { theme: Props["theme"]; scope: Scope }) {
         </Text>
         {data.usage.slice(0, 12).map((u) => (
           <Text selectable key={u.id} style={t}>
+            {u.device ? u.device + " · " : ""}
             {u.model} · {u.action} · {u.status} {u.file ?? ""}
             {u.usd != null ? " · $" + u.usd.toFixed(5) : ""}
             {u.advisorTokens ? " · " + u.advisorTokens + " advisor tokens" : ""}

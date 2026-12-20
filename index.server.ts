@@ -15,7 +15,9 @@ import {
 } from "./server/state";
 import { details, service, test } from "./server/services";
 import { provider } from "./server/provider";
+import { start, change, status, stop } from "./server/hub";
 export default function contribute(server: PluginServerContext) {
+  void start().catch(() => {});
   server.registerProvider(provider());
   server.handle(manual, async ({ agent, request }, { paseo }) => {
     try {
@@ -39,6 +41,16 @@ export default function contribute(server: PluginServerContext) {
     const s = i.scope;
     try {
       switch (i.op) {
+        case "host":
+        case "join":
+        case "check":
+        case "disconnect":
+        case "add":
+        case "allow":
+        case "revoke":
+        case "stop":
+          note = await change(i.op, i.text ?? "");
+          break;
         case "save":
           configure(s, i.vendor!, i.config ?? {}, i.key, i.temporary);
           note = i.key
@@ -72,7 +84,7 @@ export default function contribute(server: PluginServerContext) {
     } catch (e) {
       note = message(e);
     }
-    return snapshot(s, note);
+    return { ...snapshot(s, note), sharing: status() };
   });
   const tool = defineAgentTool({
     name: "constellation_api",
@@ -121,5 +133,8 @@ export default function contribute(server: PluginServerContext) {
       return;
     return { ...r, tools: [...r.tools, tool] };
   });
-  return () => lock();
+  return () => {
+    stop();
+    lock();
+  };
 }

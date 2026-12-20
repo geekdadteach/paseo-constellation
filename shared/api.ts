@@ -47,6 +47,7 @@ export const scoped = z.object({
 });
 export type Scope = z.infer<typeof scoped>;
 export const usage = z.object({
+  device: z.string().optional(),
   at: z.number(),
   id: z.string(),
   vendor,
@@ -65,7 +66,19 @@ export const usage = z.object({
   file: z.string().optional(),
 });
 export type Usage = z.infer<typeof usage>;
+const device = z.object({ name: z.string(), code: z.string() });
 const status = z.object({
+  sharing: z
+    .object({
+      mode: z.string(),
+      online: z.boolean(),
+      ip: z.string().optional(),
+      code: z.string().optional(),
+      adding: z.boolean(),
+      peers: z.array(device),
+      pending: z.array(device),
+    })
+    .optional(),
   vault: z.enum(["locked", "open", "none"]),
   rows: z.array(
     z.object({
@@ -88,6 +101,14 @@ export const control = defineRpc({
   input: z.object({
     scope: scoped,
     op: z.enum([
+      "host",
+      "join",
+      "add",
+      "allow",
+      "check",
+      "disconnect",
+      "stop",
+      "revoke",
       "view",
       "save",
       "remove",

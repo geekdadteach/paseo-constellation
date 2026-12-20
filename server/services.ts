@@ -4,7 +4,18 @@ import fs from "node:fs";
 import { type Request, type Scope, type Vendor } from "../shared/api";
 import { route, reserve, forget, Safe, message } from "./state";
 import { local, read } from "./files";
-const bases = {
+import { sharedKey } from "./state";
+import { relay } from "./links";
+export function auth(v: Vendor, key: string, path: string) {
+  const headers: Record<string, string> =
+    v === "anthropic"
+      ? { "x-api-key": key, "anthropic-version": "2023-06-01" }
+      : v === "gemini" && !path.startsWith("/openai/")
+        ? { "x-goog-api-key": key }
+        : { authorization: "Bearer " + key };
+  return headers;
+}
+export const bases = {
   openai: "https://api.openai.com/v1",
   anthropic: "https://api.anthropic.com/v1",
   xai: "https://api.grok.com/v1",
@@ -19,21 +30,20 @@ export async function http(
   signal: AbortSignal,
   method?: "DELETE",
 ) {
-  const headers: Record<string, string> =
-    v === "anthropic"
-      ? { "x-api-key": key, "anthropic-version": "2023-06-01" }
-      : v === "gemini" && !path.startsWith("/openai/")
-        ? { "x-goog-api-key": key }
-        : { authorization: "Bearer " + key };
+  const headers = auth(v, key, path);
   const form = body instanceof FormData;
   if (body && !form) headers["content-type"] = "application/json";
-  const res = await fetch(bases[v] + path, {
+  const init = {
     headers,
     body: body ? (form ? body : JSON.stringify(body)) : undefined,
     method: method ?? (body ? "POST" : "GET"),
     redirect: "error",
     signal: AbortSignal.any([signal, AbortSignal.timeout(180000)]),
-  } as any);
+  } as any;
+  const res =
+    key === sharedKey
+      ? await relay(v, path, new Request(bases[v] + path, init))
+      : await fetch(bases[v] + path, init);
   if (!res.ok) {
     let detail: string | undefined;
     try {
@@ -137,6 +147,8 @@ export async function service(
     file && type
       ? "data:" + type + ";base64," + file.toString("base64")
       : undefined;
+  if (a.startsWith("batch") && route(s, v).label === "shared")
+    throw new Safe("Run batch jobs on the vault host.");
   const bill = reserve(s, v, m, a);
   const call = async (path: string, body: any) =>
     http(v, bill.secret, path, body, signal);
