@@ -127,9 +127,9 @@ test("tool schema errors and vendor errors are readable to the model", async () 
   assert.doesNotMatch(
     message({
       status: 401,
-      detail: "bad key sk-ant-api03-abcdefghijklmnopqrstuvwxyz",
+      detail: "bad key sk-ant-EXAMPLE-NOT-A-REAL-KEY",
     }),
-    /abcdefghijkl/,
+    /EXAMPLE-NOT-A-REAL-KEY/,
   );
 });
 test("compacting an empty chat makes no API call", async () => {

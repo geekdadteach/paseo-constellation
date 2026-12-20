@@ -4,6 +4,8 @@ Connect Claude, OpenAI, Grok, Gemini and OpenRouter to Paseo with your own API k
 
 ## Setup
 
+This package contains no API keys. You enter your own keys, which are stored in the encrypted vault on the host, read from host environment variables, or read from your `~/.claude/bedrock.env` for AWS.
+
 Use Paseo 0.21.6 or later on a trusted private host. The plugin has loaded on Linux and macOS. Windows and native mobile layouts remain unverified. No vendor CLI is required. Open Settings → Plugins → Constellation, create an encrypted vault and save one key for each service you use. The host defaults cover all chats on that daemon. A workspace or chat can use its own key. Additional hosts can pair with this vault. OpenRouter provides an optional single account for models it carries.
 
 A vault passphrase unlocks the saved keys after a reload. Anyone with access to this host can potentially use unlocked credentials. Temporary storage is available for a trial. Losing the passphrase requires replacing stored credentials. History, instructions, artifacts and usage records are separate from the encrypted vault.
